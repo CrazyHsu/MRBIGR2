@@ -55,3 +55,36 @@ def test_plot_gsea_results_accepts_json_string(tmp_path: Path) -> None:
     assert isinstance(out, dict)
     assert out  # at least one plot produced
     assert any(Path(p).is_file() for p in out.values())
+
+
+def test_gene_list_file_paths_are_read_not_split_into_characters(tmp_path: Path) -> None:
+    from mrbigr.core import go
+
+    plain = tmp_path / "genes.txt"
+    plain.write_text("Zm00001d000001\nZm00001d000002\n\n", encoding="utf-8")
+    table = tmp_path / "tested.csv"
+    table.write_text("rank,gene_id,p\n1,Zm00001d000003,0.1\n2,Zm00001d000001,0.2\n", encoding="utf-8")
+    headerless = tmp_path / "bare.tsv"
+    headerless.write_text("Zm00001d000009\t0.5\nZm00001d000008\t0.1\n", encoding="utf-8")
+
+    assert go._coerce_gene_list(str(plain)) == ["Zm00001d000001", "Zm00001d000002"]
+    assert go._coerce_gene_list(str(table)) == ["Zm00001d000001", "Zm00001d000003"]
+    assert go._coerce_gene_list(str(headerless)) == ["Zm00001d000008", "Zm00001d000009"]
+    assert go._coerce_gene_list("g1, g2;g3") == ["g1", "g2", "g3"]
+
+
+def test_local_go_enrich_uses_background_file(tmp_path: Path) -> None:
+    from mrbigr.core import go
+
+    mapping = tmp_path / "genes2go.txt"
+    mapping.write_text("".join(f"g{i}\tGO:0000001\n" for i in range(1, 6))
+                       + "".join(f"g{i}\tGO:0000002\n" for i in range(6, 40)), encoding="utf-8")
+    background = tmp_path / "background.txt"
+    background.write_text("\n".join(f"g{i}" for i in range(1, 40)) + "\n", encoding="utf-8")
+
+    result = go.local_go_enrich(["g1", "g2", "g3", "g4"], str(mapping), pvalue_cutoff=1, qvalue_cutoff=1,
+                                background_genes=str(background), drop_unmapped_terms=False,
+                                auto_download_obo=False)
+
+    assert not result.empty
+    assert int(result["Background_size"].iloc[0]) == 39

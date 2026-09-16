@@ -1,113 +1,108 @@
 ---
 name: qtl-to-target
 description: >
-  Rank candidate causal genes under a QTL region using variant-effect
-  prediction, gene–trait MR, and haplotype testing. Triggers on intent like
-  "prioritize candidate genes for this QTL", "map the lead SNP to function",
-  "which gene under this peak actually drives the phenotype?".
+  Prioritise candidate causal genes in a GWAS-associated interval using an
+  explicit gene ranking, variant annotation, cis-eQTL colocalisation,
+  single-instrument MR from gene expression to the trait and haplotype tests.
+  Triggers on intent like "prioritise candidate genes for this QTL", "which
+  gene under this peak drives the phenotype?".
 tags: [qtl, annotation, haplotype, prioritization, interactive]
-mcps: [qtl_mcp, anno_mcp, geno_mcp, peak_mcp, mr_mcp, vis_mcp]
+mcps: [qtl_mcp, anno_mcp, geno_mcp, gwas_mcp, peak_mcp, mr_mcp, vis_mcp]
 ---
 
 # qtl-to-target
 
-Post-GWAS prioritization skill. Given a QTL region (bed) or a lead SNP and
-flanking window, walks through: genes in region → variant-effect prediction
-on the lead SNP(s) → gene-to-trait MR via expression → haplotype effect on
-trait → locus visualization. Produces a ranked candidate table.
+Post-GWAS prioritisation. Given an interval (bed, coordinates or a lead SNP),
+the agent ranks every gene in it, annotates lead variants, tests whether gene
+expression and the trait share a signal (coloc) and whether expression
+predicts the trait (single-instrument MR), checks haplotype effects, and
+returns a candidate table in which every column comes from a tool output.
 
 ## When to use
 
 Trigger on:
-- "Which gene under the chr1 48 Mb peak is the causal one?"
-- "Prioritize candidate genes for this QTL."
+- "Which gene under this chromosome-5 peak is the causal one?"
+- "Prioritise candidate genes for this QTL."
 - "Annotate the lead SNP and test haplotype effects."
 
 Do **not** use this skill:
 - To discover peaks in the first place — use `gwas-pipeline`.
-- For genome-wide MR sweeps — use `causal-network`.
+- For genome-wide MR sweeps from one exposure — use `causal-network`.
 
 ## Inputs
 
 | Key | Required | Default | Note |
 |---|---|---|---|
-| `region` | yes | — | either `qtl_bed` path OR (`chrom, start, end`) OR `lead_snp` |
-| `flanking_kb` | no | 100 | used when only a lead SNP is given |
-| `trait` | yes | — | phenotype / metabolite / trait column the region was called on |
-| `expression_matrix` | no | — | gene expression (needed for gene-expr → trait MR) |
-| `genotype_prefix` | yes | — | for haplotype extraction + VEP context |
+| `region` | yes | — | `qtl_bed` path OR (`chrom, start, end`) OR `lead_snp` |
+| `trait` | yes | — | phenotype column the region was called on |
+| `gwas_file` | yes | — | GEMMA assoc file of the trait |
+| `expression_matrix` | no | — | samples x genes (needed for coloc / MR) |
+| `genotype_prefix` | yes | — | PLINK prefix |
+| `kinship_file` | yes for MR | — | the same genome-wide kinship used for the GWAS |
 | `gtf_file` | yes | — | gene coordinates |
-| `anno_db` | no | auto | variant-effect annotation DB |
 | `output_dir` | no | `output/qtl_target_<timestamp>` | |
 
 ## Interaction checkpoints
 
-1. **Region confirmation.** "Using region chr<X>:<start>-<end> (N genes
-   inside). Keep flanking ±100 kb? Or tighten?"
-2. **VEP scope.** "Include all coding and non-coding consequence classes,
-   or only missense / splice / start-lost / stop-gain?"
-3. **MR direction.** "Test QTL → gene expression → trait (mediation-style),
-   or only cis-eQTL → trait (SMR-style)?"
-4. **Haplotype test.** "Minimum N per haplotype group (default 20) — drop
-   rare haplotypes below this?"
-5. **Ranking weights.** "Rank by composite score of (VEP severity × MR P
-   × haplotype P), or let you inspect each column and decide yourself?"
-   (default: ranked + full columns shown)
+Record each answer with `record_decision` when available.
+
+1. **Interval.** "Use chr<X>:<start>-<end> (<N> genes), or the LD interval at r² ≥ <t>?"
+2. **Ranking rule.** "Rank by minimum P within gene ± flank, by distance to the
+   lead SNP, or report both?" (default: both, table sorted by minimum P)
+3. **Expression evidence.** "Run a cis-eQTL GWAS for the top-K genes, then
+   coloc with the trait and single-instrument MR (expression → trait)?"
+4. **Thresholds.** "Coloc PP.H4 ≥ 0.8 and MR Bonferroni over the tested genes?"
 
 ## Steps
 
-1. **Resolve region**
-   - If `qtl_bed`: read bed. Else build a ±flanking window around
-     `lead_snp` via `get_lead_snp` if needed.
-   - `get_genes_in_region(chrom, start, end, gtf)` → gene list (ID, name,
-     biotype, TSS dist to lead SNP).
+**Hard-stop rule:** if any MCP tool call returns an error or a `failed` status,
+stop, report the tool, inputs and message, and record it with `record_decision`.
+Never re-create a step with Bash or ad hoc code.
 
-2. **Genotypes + annotation DB**
-   - `extract_qtl_genotypes(geno_prefix, region, output_prefix)` —
-     PLINK-format subset.
-   - `create_annotation_db(gtf_file, output_db)` once (cached per GTF).
-   - `qtl_annotation(qtl_df, anno_db)` — overlap QTL with gene features.
+1. **Interval and genes**
+   - `define_ld_interval(geno_prefix, lead_snp, output_prefix, r2_threshold, phenotype_csv, trait)`
+     when the interval is LD-based; keep the QTL-cluster interval for comparison.
+   - `parse_gtf(gtf_file, output_file)` once, then
+     `rank_genes_in_region(gwas_file, annotation_file, chrom, start, end, output_file, flank)`.
 
-3. **Variant-effect prediction**
-   - `predict_variant_effect(vcf_or_plink, anno_db, snp_ids=[lead_snp, ...])`
-     — per-SNP consequence + impact class.
-   - Also run `annotate_snps` on the top-10 LD partners of the lead SNP
-     to widen the functional footprint.
+2. **Variant annotation**
+   - `annotate_snps(snp_df, gtf_file, window)` for the lead SNP and the top SNPs.
+   - `predict_variant_effect` where alleles are known.
 
-4. **Gene–trait MR (per candidate gene)**
-   - For each gene in the region, if `expression_matrix` provided:
-     - Build a gene-specific instrument (cis-eQTL within region) from
-       `gwas_mcp` outputs if available, else use `run_simple_gwas` on the
-       gene expression column with the region's genotypes.
-     - `run_qtl_target_analysis(qtl_df, tf_genes=[gene], target_genes=[trait])`
-       — returns β, P for the gene → trait causal estimate.
+3. **Expression evidence for the top-K genes** (if `expression_matrix`)
+   - `run_gwas_lmm` on each candidate gene's expression with the same
+     `kinship_file` (these are the gene's eQTL scans).
+   - `run_coloc_abf(eqtl_assoc, trait_assoc, chrom, start, end, output_dir)`
+     → PP.H0–H4 per gene.
+   - `detect_qtl_regions` on each eQTL scan; take its lead SNP(s) as instruments
+     (chosen from the expression scan, not from the trait scan).
+   - `run_single_instrument_mr(geno_prefix, expression_matrix, gene, phenotype_file,
+     instruments, kinship_file, output_dir, outcome_traits=[trait])`
+     → Wald ratio, 95% CI, F statistic, Steiger direction, BH / Bonferroni.
 
-5. **Haplotype effect**
-   - `calculate_qtl_haplo(geno_prefix, qtl_snp_list)` — haplotype groups.
-   - `haplotype_test(pheno_df, geno_df, snp_id=lead_snp, test_method=t-test)`
-     (peak_mcp) — effect of each haplotype on trait.
-   - `plot_qtl_boxplot(pheno_file, geno_prefix, qtl_df)` per top haplotype.
+4. **Haplotype effect**
+   - `calculate_qtl_haplo(geno_prefix, qtl_snp_list, output_prefix)`.
+   - `haplotype_test(pheno_df, geno_df, snp_id=lead_snp)`.
 
-6. **Visualization + ranking**
-   - `plot_qtl_region(gwas_file, chr_val, start, end, output_file)` —
-     regional Manhattan with genes.
-   - `plot_ld_heatmap(geno_prefix, region)` — LD structure.
-   - Assemble ranking table: gene, distance_to_lead, VEP_impact, MR_β,
-     MR_P, haplotype_P, composite_score.
+5. **Visualisation + table**
+   - `plot_qtl_region(gwas_file, chr_val, start, end, output_file)`.
+   - Candidate table: gene, rank_min_p, rank_distance, variant consequence,
+     coloc PP.H4, MR estimate (CI, P, F, Steiger), haplotype P — with the file
+     each value came from. State plainly that association, coloc and MR are
+     statistical evidence under stated assumptions, not functional proof.
 
 ## Outputs
 
 ```
 <output_dir>/
-├── genes_in_region.csv
-├── vep.csv                      # consequence per SNP
-├── gene_trait_mr.csv            # β, P per candidate gene
+├── genes_ranked.csv
+├── ld_interval*.json
+├── snp_annotation.csv
+├── eqtl/<gene>.assoc.txt
+├── coloc/<gene>.coloc_summary.json
+├── mr/<gene>.single_mr.csv
 ├── haplotype_test.csv
-├── ranking.csv                  # final prioritized list
-├── figures/
-│   ├── qtl_region.png
-│   ├── ld_heatmap.png
-│   └── haplotype_box_<gene>.png
+├── candidates.csv
 └── run_summary.json
 ```
 
@@ -115,35 +110,28 @@ Do **not** use this skill:
 
 | Condition | Agent behaviour |
 |---|---|
-| Region has > 200 genes | Ask user to tighten window before proceeding. |
-| Lead SNP has no annotation in GTF range | Expand window by 50 kb once; if still empty, report and stop. |
-| Expression matrix missing for the gene-trait MR step | Skip MR column; report "no eQTL evidence"; keep VEP + haplotype. |
-| VEP returns all `intergenic` | Suggest widening flank; flag the region as non-coding-driven. |
-| Haplotype test groups each < 20 samples | Merge groups or skip; report sample sizes. |
+| Interval has > 200 genes | Ask the user to tighten the interval (e.g. higher r²) before expression steps. |
+| No gene has an eQTL passing the instrument threshold | Report no MR evidence; keep ranking, coloc and haplotype columns. |
+| Instrument F statistic < 10 | Flag weak instrument; do not report the MR estimate as supportive. |
+| Steiger test indicates trait → expression | Flag reverse direction; do not call it a causal effect. |
+| Haplotype groups < 20 samples | Merge or skip; report sample sizes. |
 
 ## Example dialog
 
 ```
-USER:  For the chr1:47.5–49.5 Mb peak from the flavonoid GWAS,
-       which gene is the most likely causal driver?
+USER:  For the chr5 interval from the trait_A GWAS, which genes are the best candidates?
 
-AGENT: 52 protein-coding genes in region. I'll:
-       1. VEP on the lead SNP (chr1.s_48424403) and top 10 LD partners
-       2. For each gene with a cis-eQTL within the region, test
-          gene-expression → flavonoid-composite via MR
-       3. Haplotype test on the lead SNP vs trait
-       4. Rank by composite (VEP impact × MR P × haplotype P).
-       OK to run?
+AGENT: The interval chr5:<start>-<end> contains <N> genes. Plan:
+       1. rank all genes by minimum P (±2 kb) and by distance to the lead SNP
+       2. eQTL scans for the top 10 genes, coloc with trait_A, single-instrument MR
+       3. haplotype test at the lead SNP
+       Thresholds: coloc PP.H4 >= 0.8; MR Bonferroni over 10 genes. OK?
 
-USER:  Yes, but only missense / splice / regulatory for VEP.
+USER:  Yes.
 
-AGENT: [get_genes_in_region → predict_variant_effect (scope=filtered)
-       → run_qtl_target_analysis ×52 → calculate_qtl_haplo →
-       haplotype_test → plot_qtl_region]
-       Top candidate: Zm00001d028854 (P1 / MYB12).
-         - lead SNP: upstream (165 kb); no missense nearby
-         - gene-expr → trait MR β = 1.8, P = 3.2e-12
-         - haplotype test: AA vs GG, P = 4.4e-18
-       Second: Zm00001d028851 (distance 180 kb; MR P = 3e-4).
-       Rank CSV and 3 plots saved to output/.
+AGENT: [record_decision → rank_genes_in_region → run_gwas_lmm ×10 → run_coloc_abf ×10 →
+       detect_qtl_regions → run_single_instrument_mr → haplotype_test]
+       Candidate table written to results/qtl_target/candidates.csv with source files per
+       column. <k> genes have PP.H4 >= 0.8; MR supports <g1> (F = <f>, Steiger direction
+       consistent). These are prioritised hypotheses for experimental follow-up.
 ```

@@ -1,9 +1,10 @@
 ---
 name: gwas-pipeline
 description: >
-  Run a GWAS end-to-end from genotype + phenotype to QTL regions and gene
-  mapping, in an interactive dialog. Triggers on user intent like "run GWAS",
-  "find peaks for this trait", "do association analysis on these metabolites".
+  Run a GWAS end-to-end from genotype + phenotype to QTL regions, an explicit
+  interval definition and a ranked list of every gene in each interval, in an
+  interactive dialog. Triggers on user intent like "run GWAS", "find peaks for
+  this trait", "do association analysis on these traits".
 tags: [gwas, qtl, interactive]
 mcps: [geno_mcp, pheno_mcp, gwas_mcp, vis_mcp, qtl_mcp, anno_mcp]
 ---
@@ -11,21 +12,22 @@ mcps: [geno_mcp, pheno_mcp, gwas_mcp, vis_mcp, qtl_mcp, anno_mcp]
 # gwas-pipeline
 
 End-to-end GWAS as a dialog. The agent drives QC → kinship → PCA →
-association → diagnostics → QTL detection → gene mapping, and **pauses at
-defined checkpoints to confirm key parameters with the user**.
+association → diagnostics → QTL detection → interval definition → gene
+ranking, and **pauses at defined checkpoints to confirm key parameters with
+the user**.
 
 ## When to use
 
 Trigger on user intent such as:
-- "run GWAS on these flavonoid metabolites"
-- "find significant loci for 100-grain weight"
+- "run GWAS on these metabolite traits"
+- "find significant loci for grain weight"
 - "从基因型和表型开始做关联分析"
 - "map QTL for this trait"
 
 Do **not** use this skill when:
 - The user already has GWAS summary statistics and only wants MR / enrichment
   (use `causal-network` or `functional-enrichment`).
-- The user only wants post-GWAS QTL prioritization on a known region
+- The user only wants post-GWAS prioritization on a known region
   (use `qtl-to-target`).
 
 ## Inputs
@@ -36,149 +38,139 @@ Do **not** use this skill when:
 | `phenotype_file` | yes | — | CSV, first column = sample ID |
 | `traits` | no | all columns | list of phenotype columns |
 | `model` | no | `lmm` | `lmm` \| `lm` \| `plink` |
-| `gtf_file` | no | — | needed for gene mapping at the last step |
+| `gtf_file` | no | — | needed for gene ranking at the last step |
 | `output_dir` | no | `output/gwas_<timestamp>` | all artifacts land here |
 
 If `genotype_prefix` is a VCF, the skill first converts it via `convert_vcf`.
-If the VCF lacks rs IDs, `ensure_rs_id` / `add_rs_id_to_vcf` is run first.
 
 ## Interaction checkpoints
 
-The agent **must** ask before running the heavy steps:
+The agent **must** ask before running the heavy steps, and record every
+answer with `record_decision(decision, rationale, actor="human")` when that
+tool is available:
 
-1. **QC thresholds.** "Use MAF ≥ 0.05 and SNP missing rate ≤ 0.1? Or should I
-   change them?"
-2. **Phenotype normalization.** "Do you want me to remove outliers (z-score
-   |z| > 3) and scale to z-score before GWAS?"
-3. **PCA components.** "Use top 5 PCs as covariates, or a different number?"
-4. **Model.** "LMM (GEMMA, accounts for kinship) or PLINK logistic/linear?
-   LMM is default." — skip if `model` already specified.
-5. **Significance threshold for QTL detection.** "Bonferroni (P = 0.05 / N)
-   or a fixed threshold like 1e-6?"
-6. **Gene-mapping flanking window.** "Extend QTL regions by ±100 kb when
-   mapping to genes?"
+1. **QC thresholds.** "Use MAF ≥ 0.05 and SNP missing rate ≤ 0.1? Or change them?"
+2. **Phenotype handling.** "Use the phenotype values as provided, or remove
+   outliers / rescale first?"
+3. **Population structure.** "Kinship only, or kinship plus K PCs as covariates?"
+4. **Model.** "LMM (GEMMA, accounts for kinship) or a linear model?" — skip if
+   `model` already specified.
+5. **Thresholds.** "Genome-wide significance (Bonferroni 0.05 / N, or a fixed
+   value) and QTL detection p1 / p2 / window?"
+6. **Interval definition.** "Define the interval from the QTL cluster, from LD
+   with the lead SNP (r² threshold), or both as a sensitivity check?"
 
 The agent announces the concrete numbers chosen before each run.
 
 ## Steps
 
-Tool names below are the actual `@mcp.tool()` registrations. Inputs/outputs
-are kept as-is from the MCP schema; do not rename.
+Tool names below are the actual `@mcp.tool()` registrations.
 
-**Hard-stop rule:** if any MCP tool call returns `is_error=true`, stop the
-workflow and report the failing tool, exact input class/shape/path, and error
-message to the user. Do **not** use Grep, Read, Bash, Python snippets, or source
-inspection to self-diagnose MCP internals after a tool error.
+**Hard-stop rule:** if any MCP tool call returns an error or a `failed`
+status, stop the workflow and report the failing tool, the exact inputs and
+the error message to the user, and record it with `record_decision`. Do
+**not** re-implement the step with Bash, Python snippets or source
+inspection; a result that did not come from the registered tool is not part
+of the auditable run.
 
 1. **Genotype ingest + QC**
    - If VCF: `convert_vcf` → PLINK prefix.
-   - `run_snp_qc(input_prefix, maf, missing_rate, output_prefix)`
-   - `get_snp_statistics` for a quick summary (report to user).
+   - `run_snp_qc(input_prefix, output_prefix, maf, missing_rate)`
+   - `get_snp_statistics` and report SNP and sample counts before and after QC.
 
-2. **Optional LD pruning / imputation**
-   - If user asked for imputation OR post-QC missing > 2 %: `impute_genotype`.
-   - If the user wants independent SNPs (e.g., PCA only):
-     `run_snp_pruning(window_kb, step, r2)`.
+2. **Population structure**
+   - `calculate_kinship(input_prefix, output_prefix)` on the genotype fileset
+     (all genotyped samples); pass the resulting `.cXX.txt` as `kinship_file`
+     to every LMM so exposure and outcome scans share one kinship.
+   - `run_genotype_pca(n_components)`; pass the PCA file as `cov` only if the
+     user chose PCs. Do not say PCs were used unless `cov` was passed.
 
-3. **Population structure**
-   - `calculate_kinship` (for LMM).
-   - `run_genotype_pca(n_components)` + `plot_pca` if user wants a quick view.
-   - If the user confirmed PCs as covariates, keep the PCA `output_file` and
-     pass it as `cov` in the GWAS call. Do not say PCs were used as covariates
-     unless `cov=<pca output_file>` was actually passed.
+3. **Phenotype prep** (only if the user asked for it)
+   - `filter_missing` → `remove_outliers` → `scale_phenotype`; pass the
+     returned file to GWAS. Never write a substitute phenotype file with Bash/Python.
 
-4. **Phenotype prep** (only if user agreed to normalize)
-   - `filter_missing(missing_ratio)` → `remove_outliers(method=zscore)` →
-     `scale_phenotype(method=zscore)`.
-   - Keep the returned phenotype object in memory and pass that object to GWAS.
-     Do not create a custom `pheno_clean.csv` with Bash/Python as a substitute
-     for the phenotype MCP calls.
-   - Optional quick diagnostics: `plot_phenotype_hist`,
-     `plot_phenotype_correlation` on the final matrix.
-
-5. **Association**
-   - `run_gwas_lmm(phe, geno_prefix, output_dir, auto_plot=True, cov=<pca_csv_if_confirmed>)`,
-     where `phe` is either the phenotype object returned from step 4 or the
-     original phenotype CSV path when normalization was explicitly skipped.
+4. **Association**
+   - `run_gwas_lmm(phe, geno_prefix, output_dir, kinship_file=..., auto_plot=True, cov=...)`
      (or `run_gwas_lm` / `run_gwas_plink` based on model choice).
-   - Report the tool-returned sample summary: phenotype rows, nonmissing rows,
-     genotype FAM rows, and matched nonmissing rows. Use `matched_nonmissing`
-     as the analyzed sample count, not the raw phenotype row count.
-   - After each trait: `calculate_lambda` — if λ ∉ [0.95, 1.15], flag it.
+   - Report the sample summary: phenotype rows, matched non-missing samples
+     (the analysed N), genotype FAM rows.
+   - `calculate_lambda(<assoc file>)` per trait; report lambda_GC and n. A
+     lambda_GC near 1 does not by itself prove the model is well calibrated;
+     also inspect the Q–Q plot.
 
-6. **Diagnostics and summary**
+5. **Diagnostics and summary**
    - `plot_manhattan` + `plot_qq` per trait (if `auto_plot=False` above).
-   - `gwas_summary` → one-row-per-trait summary CSV for the final report.
+   - `gwas_summary` → one-row-per-trait summary CSV.
 
-7. **QTL detection**
-   - `detect_qtl_regions(gwas_file, p1, p2, window)` with user-confirmed p1/p2.
-   - `get_lead_snp` + `identify_peak_snps` for each detected region.
-   - `export_qtl_bed` for downstream use.
+6. **QTL detection and interval**
+   - `detect_qtl_regions(gwas_file, p1, p2, window)` with the confirmed values.
+   - `get_lead_snp` for each region.
+   - `define_ld_interval(geno_prefix, lead_snp, output_prefix, r2_threshold, phenotype_csv, trait)`
+     for the confirmed r² threshold(s); report both the cluster interval and
+     the LD interval. Call it a "GWAS-associated interval", not a resolved QTL.
 
-8. **Gene mapping** (if `gtf_file` provided)
-   - `parse_gtf(gtf_file)` once (cached).
-   - `map_qtl_to_genes(qtl_df, annotation_file, output_file=<qtl_genes.csv>)`.
+7. **Gene ranking** (if `gtf_file` provided)
+   - `parse_gtf(gtf_file, output_file)` once; use its gene table as `annotation_file`.
+   - `rank_genes_in_region(gwas_file, annotation_file, chrom, start, end, output_file, flank)`
+     → every gene in the interval with SNP count, minimum P, distance to the
+     lead SNP and both ranks. Report the ranking rule and the full table path;
+     do not show only a hand-picked subset.
 
-9. **Report back to user**
-   - Write `run_summary.json` with selected parameters, sample summary,
-     lambdas, QTL files, gene-mapping output files, and plot paths.
-   - Table of regions × (lead SNP, P, λ, # genes in window).
-   - Manhattan + QQ links per trait.
-   - Ask: "Proceed to causal-network / qtl-to-target on one of these regions?"
+8. **Report back to user**
+   - Parameters, sample counts, lambda_GC, significant SNP counts, intervals
+     (with sensitivity), gene tables and plot paths — every number traceable
+     to a tool output file.
 
 ## Outputs
 
 ```
 <output_dir>/
 ├── qc/                         # post-QC PLINK files
-├── kinship/                    # GRM matrix
-├── pca/                        # PCs CSV + plot_pca PNG
-├── pheno_clean.csv             # optional MCP-derived export; not a substitute for phenotype MCP calls
+├── kinship/                    # GEMMA kinship (.cXX.txt)
+├── pca/                        # PCs CSV
 ├── gwas/
 │   ├── <trait>.assoc.txt       # raw GEMMA / PLINK output
 │   ├── <trait>_manhattan.png
 │   └── <trait>_qq.png
 ├── qtl/
-│   ├── <trait>.bed
-│   └── <trait>_genes.csv       # if gtf provided
-└── run_summary.json            # tool calls, lambdas, timings
+│   ├── <trait>.qtl.csv
+│   ├── <trait>.ld_interval.json
+│   └── <trait>.genes_ranked.csv
+└── run_summary.json
 ```
 
 ## Failure modes
 
 | Condition | Agent behaviour |
 |---|---|
-| Sample ID overlap between genotype and phenotype < 50 | Stop; report overlap; ask user to reconcile IDs before proceeding. |
-| λ > 1.5 for a trait | Pause; report inflation; ask whether to re-normalize or change model. |
-| Kinship singular / GEMMA failure | Fall back to `run_gwas_lm` and flag the change in the report. |
-| MAF threshold removes > 80 % of SNPs | Stop; ask user to confirm threshold or reconsider dataset. |
-| No QTL region detected at user's P threshold | Report "0 regions"; offer to relax thresholds (do NOT silently relax). |
+| Sample ID overlap between genotype and phenotype < 50 | Stop; report overlap; ask the user to reconcile IDs. |
+| lambda_GC > 1.2 for a trait | Pause; report inflation; ask whether to add covariates or change the model. |
+| Kinship or GEMMA failure | Stop and report (hard-stop rule); do not switch models silently. |
+| MAF threshold removes > 80 % of SNPs | Stop; ask the user to confirm the threshold. |
+| No QTL region at the confirmed threshold | Report "0 regions"; offer to relax thresholds only with explicit approval. |
 
 ## Example dialog
 
 ```
-USER:  I have the Maizego PLINK files at data/chr_HAMP.* and a
-       flavonoid metabolite matrix at data/102_metabolites.csv.
-       Run GWAS on 14 of the flavonoid columns listed in
-       data/flavonoid_cols.txt. I have the v4 GTF at
-       data/Zea_mays.B73_RefGen_v4.50.gtf.gz.
+USER:  Genotypes are at data/panel.{bed,bim,fam} and a metabolite matrix is at
+       data/metabolites.csv. Run GWAS for trait_A and rank the genes in any
+       significant interval. The GTF is data/genome.gtf.gz.
 
-AGENT: Here's what I'll run:
-       - geno: data/chr_HAMP  (PLINK)
-       - pheno: data/102_metabolites.csv, 14 flavonoid columns
-       - model: LMM via GEMMA (kinship + 5 PCs)
+AGENT: Proposed settings:
        - QC: MAF >= 0.05, missing <= 0.1
-       - QTL detection: p1=1e-7, p2=1e-5, window=500kb
-       - Gene mapping: ±100kb flanking
+       - kinship over all genotyped samples; LMM via GEMMA; no PCs unless you want them
+       - significance: Bonferroni 0.05 / N SNPs; QTL detection p1=1e-7, p2=1e-6, window=500 kb
+       - interval: QTL cluster, plus LD with the lead SNP at r2 >= 0.5 and 0.2
+       - genes: every gene in the interval ranked by minimum P (flank 2 kb) and by distance
        Confirm, or change any of these?
 
-USER:  Looks good, but use p1=1e-6.
+USER:  Confirmed.
 
-AGENT: Running ... [calls run_snp_qc, calculate_kinship, run_genotype_pca,
-       run_gwas_lmm per trait, detect_qtl_regions, map_qtl_to_genes ...]
-       14 traits: mean λ=0.98 (range 0.94–1.03). 1 shared peak at
-       chr1:47.5–49.5 Mb (lead SNP chr1.s_48424403, P=9.9e-30).
-       52 genes in flank; P1/Zm00001d028854 is the closest TF.
-       Want me to dig into this region (qtl-to-target) or run MR
-       from P1 expression to all 102 metabolites (causal-network)?
+AGENT: [record_decision → run_snp_qc → calculate_kinship → run_gwas_lmm →
+       calculate_lambda → detect_qtl_regions → define_ld_interval ×2 →
+       parse_gtf → rank_genes_in_region]
+       trait_A: N = <n>, lambda_GC = <value>; <k> SNPs pass Bonferroni.
+       Interval chr<c>:<start>-<end> (cluster), <start2>-<end2> (LD r2 >= 0.5);
+       <m> genes ranked in results/qtl/trait_A.genes_ranked.csv.
+       Continue with candidate prioritization (qtl-to-target)?
 ```

@@ -1,109 +1,108 @@
 ---
 name: causal-network
 description: >
-  Build a directed causal network via Mendelian randomization — from an
-  exposure (SNP / QTL / gene expression) to a set of outcomes (metabolites,
-  traits, or other genes). Triggers on user intent like "run MR",
-  "is gene X causal for trait Y?", "build a causal network around this locus".
+  Mendelian randomisation from an exposure (e.g. a gene's expression) to many
+  outcomes (metabolites, traits or other genes), with instrument diagnostics,
+  multiple-testing control, optional reverse-direction tests and a network of
+  the supported edges. Triggers on user intent like "run MR", "is gene X causal
+  for trait Y?", "which genes respond to gene X?".
 tags: [mr, causal, network, interactive]
-mcps: [gwas_mcp, geno_mcp, mr_mcp, net_mcp, vis_mcp]
+mcps: [gwas_mcp, geno_mcp, qtl_mcp, mr_mcp, net_mcp, vis_mcp]
 ---
 
 # causal-network
 
-Multi-step MR workflow that starts from GWAS summary statistics (from
-`gwas-pipeline` or user-supplied), clumps to independent instruments,
-estimates causal effects with IVW + MR-Egger, tests for
-heterogeneity / pleiotropy, and assembles the surviving edges into a
-directed network with hub identification.
+MR workflow on individual-level data: GWAS of the exposure → instruments from
+the exposure's QTLs → single-instrument MR (Wald ratio, MRBIGR method) to every
+outcome → diagnostics and multiple testing → optional reverse MR → network.
+Multi-instrument IVW / MR-Egger tools remain available when several independent
+instruments exist.
 
 ## When to use
 
 Trigger on:
-- "Is *P1* causal for these flavonoids?"
-- "Run two-sample MR from this gene's expression to yield traits."
-- "Build a causal network around this locus."
-- "Which genes are downstream targets of locus X?"
+- "Is gene X causally related to these metabolites?"
+- "Run MR from this gene's expression to the yield traits."
+- "Which genes respond to gene X (gene-to-gene MR)?"
 
 Do **not** use this skill for:
-- Finding the GWAS peaks in the first place (use `gwas-pipeline`).
-- Prioritizing candidate genes under a QTL with VEP + haplotype
-  (use `qtl-to-target`).
+- Finding GWAS peaks (use `gwas-pipeline`).
+- Prioritising genes inside one interval (use `qtl-to-target`).
 
 ## Inputs
 
 | Key | Required | Default | Note |
 |---|---|---|---|
-| `exposure` | yes | — | one of: GWAS summary file, gene expression column name, or QTL bed path |
-| `outcome_set` | yes | — | matrix (CSV) or list of GWAS summaries for outcomes |
-| `clump_params` | no | r²=0.1, kb=500 | for independent instruments |
-| `mr_p_threshold` | no | 0.05 | FDR adjusted reported separately |
-| `build_network` | no | true | if false, stop after per-pair MR |
+| `exposure_file` + `exposure_trait` | yes | — | samples x traits file and the exposure column |
+| `outcome_file` | yes | — | samples x outcomes file (all columns tested unless restricted) |
+| `genotype_prefix` | yes | — | PLINK prefix |
+| `kinship_file` | yes | — | genome-wide kinship over all samples (`calculate_kinship`) |
+| `instrument_thresholds` | no | p1=1e-7, p2=1e-6 | QTL detection on the exposure scan |
+| `multiple_testing` | no | Bonferroni and BH both reported | pre-specify which one defines "significant" |
 | `output_dir` | no | `output/mr_<timestamp>` | |
 
 ## Interaction checkpoints
 
-1. **Instrument choice.** "Use all GWAS-significant SNPs after clumping, or
-   restrict to cis-eQTLs within N kb of the gene?" (default: clumped
-   significant SNPs at the user's threshold)
-2. **MR method.** "IVW as primary, MR-Egger + weighted median as sensitivity
-   — OK?"
-3. **Sensitivity handling.** "Drop pairs with Egger-intercept P < 0.05 (likely
-   pleiotropy) from the network?" (default: yes, drop and log)
-4. **Network building.** "Min causal P for an edge in the network (default
-   1e-5)? Direction: exposure → outcome only, or also reverse MR?"
-5. **Hub identification.** "Call a node a hub at degree ≥ K (default K = 5)?"
+Record each answer with `record_decision` when available.
+
+1. **Instruments.** "Use the lead SNP of each exposure QTL (p1 / p2 / window) as
+   separate instruments?"
+2. **Significance rule.** "Call an outcome significant at Bonferroni 0.05 / m or
+   BH FDR < 0.05 (m = all tested outcome × instrument rows)?"
+3. **Direction.** "Also run reverse MR for significant outcomes (outcome's own
+   instruments → exposure) and keep only pairs meeting the chosen rule?"
+4. **Colocalisation.** "Run coloc between the exposure scan and the top outcome scans?"
 
 ## Steps
 
-1. **Instrument building**
-   - If starting from a QTL bed: `format_qtl_for_mr(qtl_file, output_file)`.
-   - Otherwise: `generate_clump` or `run_snp_clumping` (geno_mcp) on the
-     exposure GWAS with user-confirmed r²/kb.
-   - Report: # instruments, mean F-statistic.
+**Hard-stop rule:** on any tool error or `failed` status, stop, report and
+record; never substitute Bash or ad hoc code for a tool step.
 
-2. **MR pair-wise estimation**
-   - For each outcome: `run_mr_analysis(exposure_gwas, outcome_gwas, method=ivw)`.
-   - Also `calculate_mr_causal_estimate` for MR-Egger and weighted median as
-     sensitivity.
-   - Record β, SE, P, method, N-SNPs per pair.
+1. **Exposure scan and instruments**
+   - `run_gwas_lmm` on the exposure with `kinship_file`.
+   - `detect_qtl_regions(exposure_assoc, p1, p2, window)` → lead SNPs = instruments.
+     Instruments come from the exposure scan only.
 
-3. **Sensitivity tests**
-   - `test_mr_pleiotropy(exposure_gwas, outcome_gwas)` — Egger intercept.
-   - `test_mr_heterogeneity(exposure_gwas, outcome_gwas)` — Cochran's Q.
-   - Mark pairs failing pleiotropy; by default drop them from the network.
+2. **Single-instrument MR to all outcomes**
+   - `run_single_instrument_mr(geno_prefix, exposure_file, exposure_trait, outcome_file,
+     instruments, kinship_file, output_dir, outcome_traits=None)`.
+   - Report from the result table: number of outcomes and rows tested (m),
+     instrument F statistic, and the significant set under the pre-specified
+     rule, with b_xy, 95% CI, P, BH and Bonferroni values. Keep the full table.
+   - Units: b_xy is the change in outcome units per one unit of the exposure
+     scale used (state the scale, e.g. normalized expression).
 
-4. **Edge filtering**
-   - Keep pairs with IVW P < user-chosen threshold AND pleiotropy OK.
-   - Write filtered edge table with sign(β) and |β|.
+3. **Diagnostics**
+   - Steiger direction per pair (in the table); flag reverse-direction pairs.
+   - `run_coloc_abf(exposure_assoc, outcome_assoc, chrom, start, end, output_dir)`
+     for the leading pairs (requires outcome GWAS scans in the region).
+   - State the limits: with one instrument, horizontal pleiotropy cannot be
+     tested; exposure and outcome come from overlapping samples (one-sample MR);
+     the instrument was selected in the same data (winner's curse).
+   - If several independent instruments exist: `test_mr_heterogeneity`,
+     `test_mr_pleiotropy`.
 
-5. **Optional gene-scale sweep**
-   - `run_qtl_target_analysis(qtl_df, tf_genes, target_genes, window)` —
-     use this when the user wants a one-call screen over many targets.
+4. **Reverse direction / gene-to-gene**
+   - For outcomes passing step 2: scan each outcome (`run_gwas_lmm`), take its
+     QTL lead SNPs, run `run_single_instrument_mr` with the outcome as exposure
+     and the original exposure as outcome. Report which pairs pass in each
+     direction and in both.
 
-6. **Network assembly + hub ID**
-   - Load edges into NetworkX-backed network builder.
-   - `module_identify(edges)` (net_mcp) — overlapping module detection.
-   - `hub_identify(edges, degree_threshold)` — report hubs.
-
-7. **Visualization + report**
-   - Forest plot of top causal pairs (use `plot_qtl_boxplot` style helpers
-     or a custom plot emitted alongside the edge CSV).
-   - Network PNG with hubs highlighted.
-   - Table: exposure, outcome, β_IVW, P, SNPs, heterogeneity Q-P,
-     pleiotropy P, included_in_network.
+5. **Network**
+   - Build an edge list from the pairs meeting the rule; `module_identify` /
+     `hub_identify` if requested; report edges with their MR statistics.
 
 ## Outputs
 
 ```
 <output_dir>/
-├── instruments.csv
-├── mr_pairs.csv                 # all pairs: β, SE, P, methods
-├── mr_edges.filtered.csv        # kept pairs
-├── figures/
-│   ├── forest_top20.png
-│   └── network.png
-├── hubs.csv
+├── exposure_scan/<exposure>.assoc.txt
+├── instruments.qtl.csv
+├── <name>.single_mr.csv            # every outcome, all statistics
+├── <name>.single_mr.summary.json
+├── coloc/<pair>.coloc_summary.json
+├── reverse/<outcome>.single_mr.csv
+├── edges.csv
 └── run_summary.json
 ```
 
@@ -111,32 +110,28 @@ Do **not** use this skill for:
 
 | Condition | Agent behaviour |
 |---|---|
-| < 3 independent instruments after clumping | Switch to single-SNP Wald-ratio; clearly flag as low-confidence. |
-| All outcomes non-significant | Report the null result; ask if user wants to relax threshold or review instrument strength. |
-| Pleiotropy P < 0.05 on most pairs | Stop; ask user to review instrument selection (often upstream GWAS problem). |
-| Outcome sample overlap with exposure > 50 % and two-sample MR assumed | Warn: one-sample-bias risk; suggest split-sample or LOCO. |
-| Network has > 1000 edges | Ask user if they want to tighten P threshold before rendering. |
+| Exposure has no QTL at the instrument thresholds | Report no valid instrument; stop MR. |
+| Instrument F < 10 | Flag weak instrument; report estimates as unreliable. |
+| Most pairs fail Steiger direction | Stop; report possible reverse causation or instrument problem. |
+| Coloc PP.H3 high (distinct signals) | Flag likely linkage rather than a shared causal variant. |
+| > 1000 edges | Ask the user to tighten the rule before building a network. |
 
 ## Example dialog
 
 ```
-USER:  Given the GWAS output from the last skill run on the flavonoid
-       metabolites, is P1 expression causally linked to those metabolites?
-       Also check gene-to-gene MR downstream of P1.
+USER:  Is expression of gene G related to the metabolites in data/metabolites.csv?
 
-AGENT: Using data/gwas/flavonoid_*.assoc.txt as exposure-side GWAS and
-       data/expression/AMP_kernel_fpkm.csv for P1 expression. Clumping
-       at r²=0.1, 500 kb. MR will be IVW primary + MR-Egger + weighted
-       median as sensitivity; edges with Egger-intercept P < 0.05 will
-       be dropped. OK?
+AGENT: Plan: GWAS of G expression (kinship over all samples) → QTL lead SNPs
+       (p1=1e-7, p2=1e-6) as instruments → single-instrument MR to all <m>
+       metabolites → significant = Bonferroni 0.05/m (BH also reported) →
+       Steiger + coloc for the significant pairs. OK?
 
 USER:  Yes.
 
-AGENT: [run_snp_clumping → format_qtl_for_mr → run_mr_analysis ×102
-       outcomes → test_mr_pleiotropy → test_mr_heterogeneity → filter]
-       P1 exposure: 30/102 metabolites significant at P < 0.01, 18/102
-       at P < 1e-5. Gene-to-gene sweep: 568 candidates nominal, 56 at
-       P < 1e-5. Network: 67 nodes, 94 edges, P1 is the top hub
-       (degree = 23). Network PNG saved. Want me to enrich the
-       56 downstream genes (functional-enrichment)?
+AGENT: [record_decision → run_gwas_lmm → detect_qtl_regions → run_single_instrument_mr
+       → run_coloc_abf]
+       Instrument chr<c>.s_<pos> (F = <f>). <k>/<m> metabolites pass Bonferroni;
+       full table in results/mr/G_to_metabolites.single_mr.csv. Steiger direction is
+       consistent for <k2> pairs; coloc PP.H4 for the top pair = <pp>. These are
+       MR-derived association estimates under the stated assumptions.
 ```

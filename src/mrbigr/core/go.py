@@ -132,11 +132,41 @@ def _normalize_enrichr_organism(organism: str) -> str:
     return aliases.get(str(organism).strip().lower(), organism)
 
 
+_GENE_COLUMNS = ("genes", "gene", "gene_id", "geneid", "id", "outcome", "ptrait")
+
+
+def _read_gene_file(path: str, column_name: str = "genes") -> List[str]:
+    """Genes from a one-per-line text file or a CSV/TSV (named gene column, else first column)."""
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", errors="replace") as handle:
+        first = handle.readline()
+    sep = "\t" if "\t" in first else ("," if "," in first else None)
+    if sep is None:
+        with opener(path, "rt", encoding="utf-8", errors="replace") as handle:
+            return [line.strip() for line in handle if line.strip()]
+    header_tokens = [tok.strip().lower() for tok in first.rstrip("\n").split(sep)]
+    wanted = [column_name.lower(), *_GENE_COLUMNS]
+    if any(name in header_tokens for name in wanted):
+        df = pd.read_csv(path, sep=sep)
+        lower = {str(c).lower(): c for c in df.columns}
+        column = next(lower[name] for name in wanted if name in lower)
+        return df[column].tolist()
+    return pd.read_csv(path, sep=sep, header=None).iloc[:, 0].tolist()
+
+
 def _coerce_gene_list(gene_list: Union[List[str], pd.DataFrame, pd.Series, np.ndarray, set, tuple, None], column_name: str = "genes") -> List[str]:
     if gene_list is None:
         return []
     from ._argjson import maybe_json_loads
     gene_list = maybe_json_loads(gene_list)
+    if isinstance(gene_list, (str, os.PathLike)):
+        # A bare string used to be iterated character by character, silently
+        # producing an empty overlap; treat it as a gene file or a delimited list.
+        text = str(gene_list).strip()
+        if os.path.isfile(text):
+            gene_list = _read_gene_file(text, column_name)
+        else:
+            gene_list = [g for g in re.split(r"[,;\s]+", text) if g]
     if isinstance(gene_list, pd.DataFrame):
         if column_name in gene_list.columns:
             gene_list = gene_list[column_name].tolist()
