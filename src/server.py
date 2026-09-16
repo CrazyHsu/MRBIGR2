@@ -27,13 +27,13 @@ _TOOL_MCPS = [
 ]
 
 
-def run_mcp_server() -> None:
+def build_mcp_server() -> FastMCP:
     mcp = FastMCP("mrbigr2")
 
     for name in _TOOL_MCPS:
         srv_path = _repo / "tool-mcps" / name / "src" / "server.py"
         if not srv_path.exists():
-            print(f"Warning: {name} server.py not found, skipping")
+            print(f"Warning: {name} server.py not found, skipping", file=sys.stderr)
             continue
         import importlib.util
         spec = importlib.util.spec_from_file_location(f"{name}_server", str(srv_path))
@@ -41,7 +41,15 @@ def run_mcp_server() -> None:
         spec.loader.exec_module(mod)
         mod.register(mcp)
 
-    mcp.run()
+    # Logs every tool call, file fingerprint and recorded decision when
+    # MRBIGR_PROVENANCE_DIR is set; does nothing otherwise.
+    from mrbigr.provenance.middleware import attach_provenance
+    attach_provenance(mcp, repo_root=_repo)
+    return mcp
+
+
+def run_mcp_server() -> None:
+    build_mcp_server().run()
 
 
 if __name__ == "__main__":
