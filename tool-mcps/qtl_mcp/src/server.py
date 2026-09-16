@@ -229,6 +229,73 @@ def register(mcp) -> None:  # type: ignore[no-untyped-def]
         qtl_data = pd.DataFrame(qtl_df) if isinstance(qtl_df, dict) else qtl_df
         return qtl.export_qtl_bed(qtl_data, output_file)
 
+    @mcp.tool()
+    def rank_genes_in_region(gwas_file, annotation_file, chrom, start, end, output_file, flank=2000,
+                             lead_snp=None, pval_col='p_wald'):
+        """List and rank EVERY annotated gene overlapping chrom:start-end of a GWAS interval.
+
+        For each gene: SNP count within gene +/- `flank` bp, minimum P and its SNP, distance
+        to the lead SNP (default: smallest P in the region). Ranks by minimum P and by
+        distance are both reported so the ranking rule is explicit. `annotation_file` is a
+        GTF or the gene table written by parse_gtf (faster). Writes `output_file` (CSV) and
+        a `.summary.json`. Long-running: re-call to poll or use wait_for_job.
+        """
+        out_file = Path(output_file).expanduser().resolve()
+        spec = JobSpec(
+            kind="rank_genes",
+            runner={
+                "type": "python",
+                "module": "mrbigr.mcp.runners",
+                "function": "rank_genes_in_region_runner",
+                "kwargs": {
+                    "gwas_file": str(gwas_file), "annotation_file": str(annotation_file),
+                    "chrom": str(chrom), "start": int(start), "end": int(end),
+                    "output_file": str(out_file), "flank": int(flank),
+                    "lead_snp": str(lead_snp) if lead_snp else None, "pval_col": pval_col,
+                },
+            },
+            output_dir=str(out_file.parent),
+            output_name=out_file.stem,
+            expected_files=[str(out_file)],
+            completion_marker={"type": "file_nonempty"},
+            eta_seconds=180,
+        )
+        return start_or_poll(spec)
+
+    @mcp.tool()
+    def define_ld_interval(geno_prefix, lead_snp, output_prefix, window_kb=2000, r2_threshold=0.5,
+                           phenotype_csv=None, trait=None):
+        """Interval spanned by SNPs in LD (r^2 >= r2_threshold) with `lead_snp` (plink --r2).
+
+        Searches +/- `window_kb`. Give `phenotype_csv` and `trait` to compute LD only in the
+        samples with a non-missing value (the GWAS sample). Use several r2_threshold values
+        to report sensitivity of the interval. Writes `<output_prefix>.ld` and
+        `.ld_interval.json`. Long-running: re-call to poll or use wait_for_job.
+        """
+        # One set of files per threshold, so sensitivity runs never overwrite each other.
+        prefix = Path(f"{Path(output_prefix).expanduser().resolve()}_r2_{float(r2_threshold):g}")
+        result_json = f"{prefix}.ld_interval.json"
+        spec = JobSpec(
+            kind="ld_interval",
+            runner={
+                "type": "python",
+                "module": "mrbigr.mcp.runners",
+                "function": "ld_interval_runner",
+                "kwargs": {
+                    "geno_prefix": str(geno_prefix), "lead_snp": str(lead_snp), "output_prefix": str(prefix),
+                    "window_kb": int(window_kb), "r2_threshold": float(r2_threshold),
+                    "phenotype_csv": str(phenotype_csv) if phenotype_csv else None,
+                    "trait": str(trait) if trait else None,
+                },
+            },
+            output_dir=str(prefix.parent),
+            output_name=prefix.name,
+            expected_files=[result_json],
+            completion_marker={"type": "file_nonempty"},
+            eta_seconds=120,
+        )
+        return start_or_poll(spec)
+
     register_wait_for_job(mcp)
 
 

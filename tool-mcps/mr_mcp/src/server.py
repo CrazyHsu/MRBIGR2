@@ -196,6 +196,98 @@ def register(mcp) -> None:  # type: ignore[no-untyped-def]
         result = mr.format_qtl_for_mr(qtl_file, output_file=output_file)
         return result.to_dict() if result is not None else None
 
+    @mcp.tool()
+    def run_single_instrument_mr(geno_prefix, exposure_phe, exposure_trait, outcome_phe, instruments,
+                                 kinship_file, output_dir, output_name='single_mr', outcome_traits=None,
+                                 num_threads=4, scratch_dir=None):
+        """Single-instrument Mendelian randomisation (MRBIGR v1 MR_MLM method) with diagnostics.
+
+        Each SNP in `instruments` (e.g. lead SNPs of the exposure's QTLs, chosen from the
+        exposure GWAS, not from the outcomes) is used on its own. GEMMA LMM effects of the
+        SNP on the exposure trait and on every outcome trait are estimated with
+        `kinship_file` (genome-wide kinship over all samples, e.g. from calculate_kinship).
+        Estimate: Wald ratio b_xy = b_zy / b_zx, delta-method SE, 95% CI, T_MR ~ chi2(1).
+        Every outcome is kept (no p-value filter) with BH and Bonferroni columns over all
+        tested rows, instrument F statistic, variance explained and a Steiger direction test.
+        `exposure_phe` / `outcome_phe`: samples x traits CSV/TSV (.gz ok), first column = sample id;
+        `outcome_traits` limits outcomes (default all columns except the exposure).
+        Writes `<output_name>.single_mr.csv` and `.single_mr.summary.json` in `output_dir`.
+        Long-running: first call returns status='running'; re-call to poll or use wait_for_job.
+        """
+        from mrbigr.core._argjson import maybe_json_loads
+
+        out_dir = Path(output_dir).resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        result_csv = str(out_dir / f"{output_name}.single_mr.csv")
+        instruments = maybe_json_loads(instruments)
+        outcome_traits = maybe_json_loads(outcome_traits)
+        spec = JobSpec(
+            kind="single_mr",
+            runner={
+                "type": "python",
+                "module": "mrbigr.mcp.runners",
+                "function": "single_instrument_mr_runner",
+                "kwargs": {
+                    "geno_prefix": str(geno_prefix),
+                    "exposure_phe": str(exposure_phe),
+                    "exposure_trait": str(exposure_trait),
+                    "outcome_phe": str(outcome_phe),
+                    "instruments": instruments if isinstance(instruments, (list, str)) else list(instruments),
+                    "kinship_file": str(kinship_file),
+                    "output_dir": str(out_dir),
+                    "output_name": output_name,
+                    "outcome_traits": outcome_traits,
+                    "num_threads": int(num_threads) if num_threads is not None else None,
+                    "scratch_dir": scratch_dir,
+                },
+            },
+            output_dir=str(out_dir),
+            output_name=output_name,
+            expected_files=[result_csv],
+            completion_marker={"type": "file_nonempty"},
+            eta_seconds=900,
+        )
+        return start_or_poll(spec)
+
+    @mcp.tool()
+    def run_coloc_abf(assoc_file_1, assoc_file_2, chrom, start, end, output_dir, output_name='coloc',
+                      n1=None, n2=None, sdy1=None, sdy2=None, p1=1e-4, p2=1e-4, p12=1e-5):
+        """Colocalisation (coloc.abf, Giambartolomei et al. 2014) of two GEMMA scans in a region.
+
+        Both association files must be GEMMA .assoc.txt (chr, rs, ps, af, beta, se) for
+        quantitative traits, e.g. an eQTL scan of the candidate gene and a GWAS of the trait.
+        Sample sizes default to the GEMMA logs; sdY is estimated from MAF and varbeta when not
+        given (coloc sdY.est). Returns posterior probabilities PP.H0-H4 (H4 = one shared causal
+        variant) and writes `<output_name>.coloc_summary.json` and `.coloc_snps.csv`.
+        Long-running: first call returns status='running'; re-call to poll or use wait_for_job.
+        """
+        out_dir = Path(output_dir).resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        summary_json = str(out_dir / f"{output_name}.coloc_summary.json")
+        spec = JobSpec(
+            kind="coloc_abf",
+            runner={
+                "type": "python",
+                "module": "mrbigr.mcp.runners",
+                "function": "coloc_abf_runner",
+                "kwargs": {
+                    "assoc_file_1": str(assoc_file_1), "assoc_file_2": str(assoc_file_2),
+                    "chrom": str(chrom), "start": int(start), "end": int(end),
+                    "output_dir": str(out_dir), "output_name": output_name,
+                    "n1": int(n1) if n1 is not None else None, "n2": int(n2) if n2 is not None else None,
+                    "sdy1": float(sdy1) if sdy1 is not None else None,
+                    "sdy2": float(sdy2) if sdy2 is not None else None,
+                    "p1": float(p1), "p2": float(p2), "p12": float(p12),
+                },
+            },
+            output_dir=str(out_dir),
+            output_name=output_name,
+            expected_files=[summary_json],
+            completion_marker={"type": "file_nonempty"},
+            eta_seconds=120,
+        )
+        return start_or_poll(spec)
+
     register_wait_for_job(mcp)
 
 

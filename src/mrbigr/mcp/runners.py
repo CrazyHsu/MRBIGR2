@@ -486,7 +486,144 @@ def core_call_runner(module: str, function: str, kwargs: dict):
     return fn(**(kwargs or {}))
 
 
+def _as_str_list(value):
+    from ..core._argjson import maybe_json_loads
+
+    value = maybe_json_loads(value)
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    return [str(item) for item in value]
+
+
+def rank_genes_in_region_runner(
+    gwas_file: str,
+    annotation_file: str,
+    chrom: str,
+    start: int,
+    end: int,
+    output_file: str,
+    flank: int = 2000,
+    lead_snp: Optional[str] = None,
+    pval_col: str = "p_wald",
+):
+    from mrbigr.core import locus
+
+    table = locus.rank_genes_in_region(gwas_file, annotation_file, chrom, start, end, flank=flank,
+                                       lead_snp=lead_snp, pval_col=pval_col, output_file=output_file)
+    summary = dict(table.attrs)
+    summary.update({"output_file": output_file, "n_genes": int(len(table)),
+                    "ranking_rule": "rank_min_p = ascending minimum P of SNPs within gene +/- flank "
+                                    "(ties share the lowest rank, genes without SNPs last); "
+                                    "rank_distance = distance from lead SNP (0 inside gene)",
+                    "top10": table.head(10)[["gene_id", "n_snps", "min_p", "distance_to_lead_bp",
+                                             "rank_min_p", "rank_distance"]].to_dict("records")})
+    _write_json(str(output_file).replace(".csv", "") + ".summary.json", summary)
+    return summary
+
+
+def ld_interval_runner(
+    geno_prefix: str,
+    lead_snp: str,
+    output_prefix: str,
+    window_kb: int = 2000,
+    r2_threshold: float = 0.5,
+    phenotype_csv: Optional[str] = None,
+    trait: Optional[str] = None,
+):
+    from mrbigr.core import locus
+
+    keep_file, n_keep = None, None
+    if phenotype_csv and trait:
+        keep_file, n_keep = locus.keep_file_from_phenotype(geno_prefix, phenotype_csv, trait,
+                                                           f"{output_prefix}.keep.txt")
+    result = locus.ld_interval(geno_prefix, lead_snp, output_prefix, window_kb=window_kb,
+                               r2_threshold=r2_threshold, keep_file=keep_file)
+    result["n_samples_kept"] = n_keep
+    _write_json(f"{output_prefix}.ld_interval.json", result)
+    return result
+
+
+def single_instrument_mr_runner(
+    geno_prefix: str,
+    exposure_phe: str,
+    exposure_trait: str,
+    outcome_phe: str,
+    instruments,
+    kinship_file: str,
+    output_dir: str,
+    output_name: str = "single_mr",
+    outcome_traits=None,
+    num_threads: Optional[int] = None,
+    scratch_dir: Optional[str] = None,
+):
+    """MRBIGR v1-equivalent single-instrument MR on GEMMA LMM effects, all outcomes kept."""
+    from mrbigr.core import mr_single
+    import pandas as pd
+
+    instruments = _as_str_list(instruments)
+    exposure = mr_single.read_phenotype_table(exposure_phe, [exposure_trait])
+    outcomes = mr_single.read_phenotype_table(outcome_phe, _as_str_list(outcome_traits))
+    common = dict(kinship_file=kinship_file, output_dir=output_dir, num_threads=num_threads,
+                  scratch_root=scratch_dir)
+    exposure_file, _ = mr_single.gemma_effects_at_snps(geno_prefix, exposure, instruments,
+                                                       name=f"{output_name}.exposure", **common)
+    outcome_file, failed = mr_single.gemma_effects_at_snps(geno_prefix, outcomes, instruments,
+                                                           name=f"{output_name}.outcomes", **common)
+    table = mr_single.single_instrument_mr(pd.read_csv(exposure_file), pd.read_csv(outcome_file),
+                                           exposure_trait, instruments=instruments)
+    result_file = Path(output_dir) / f"{output_name}.single_mr.csv"
+    table.to_csv(result_file, index=False)
+    summary = {
+        "result_file": str(result_file),
+        "exposure_effects_file": exposure_file,
+        "outcome_effects_file": outcome_file,
+        "exposure": exposure_trait,
+        "instruments": instruments,
+        "n_outcome_traits": int(outcomes.shape[1]),
+        "n_tests": int(table["n_tests"].iloc[0]) if len(table) else 0,
+        "n_failed_outcomes": len(failed),
+        "failed_outcomes_first20": failed[:20],
+        "n_bonferroni_below_0.05": int((table["p_mr_bonferroni"] < 0.05).sum()),
+        "n_bh_below_0.05": int((table["p_mr_bh"] < 0.05).sum()),
+        "min_f_stat": float(table["f_stat"].min()) if len(table) else None,
+        "method": "Wald ratio on GEMMA LMM effects, delta-method SE, T_MR ~ chi2(1) (MRBIGR v1 MR_MLM)",
+    }
+    _write_json(Path(output_dir) / f"{output_name}.single_mr.summary.json", summary)
+    return summary
+
+
+def coloc_abf_runner(
+    assoc_file_1: str,
+    assoc_file_2: str,
+    chrom: str,
+    start: int,
+    end: int,
+    output_dir: str,
+    output_name: str = "coloc",
+    n1: Optional[int] = None,
+    n2: Optional[int] = None,
+    sdy1: Optional[float] = None,
+    sdy2: Optional[float] = None,
+    p1: float = 1e-4,
+    p2: float = 1e-4,
+    p12: float = 1e-5,
+):
+    from mrbigr.core import mr_single
+
+    summary, per_snp = mr_single.coloc_from_assoc(assoc_file_1, assoc_file_2, chrom, start, end, n1=n1, n2=n2,
+                                                  sdy1=sdy1, sdy2=sdy2, p1=p1, p2=p2, p12=p12)
+    per_snp_file = Path(output_dir) / f"{output_name}.coloc_snps.csv"
+    _write_frame(per_snp, str(per_snp_file))
+    summary.update({"assoc_file_1": assoc_file_1, "assoc_file_2": assoc_file_2, "per_snp_file": str(per_snp_file)})
+    _write_json(Path(output_dir) / f"{output_name}.coloc_summary.json", summary)
+    return summary
+
+
 __all__ = [
+    "single_instrument_mr_runner",
+    "coloc_abf_runner",
     "gwas_lm_runner",
     "gwas_lmm_runner",
     "gwas_plink_runner",
