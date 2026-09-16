@@ -31,6 +31,68 @@ _bootstrap_syspath()
 from mrbigr.core import gwas, vis  # noqa: E402
 from mrbigr.mcp.longjob import JobSpec, register_wait_for_job, start_or_poll  # noqa: E402
 
+# P-value column names recognised across the toolbox (GEMMA, PLINK, BOLT, generic tables).
+_PVALUE_COLUMNS = ('p_wald', 'p_score', 'p_lrt', 'pvalue', 'p_value', 'p-value', 'p',
+                   'p_bolt_lmm', 'p_bolt_lmm_inf')
+
+
+def _resolve_input_path(text):
+    """Return an existing file for ``text`` (as given, or relative to MRBIGR_WORKDIR), else None."""
+    candidate = Path(text).expanduser()
+    if candidate.is_file():
+        return candidate
+    workdir = os.environ.get("MRBIGR_WORKDIR")
+    if workdir and not candidate.is_absolute() and (Path(workdir) / candidate).is_file():
+        return Path(workdir) / candidate
+    return None
+
+
+def _looks_like_path(text):
+    if text.startswith(('[', '{')):
+        return False
+    return ('/' in text or '\\' in text
+            or text.lower().endswith(('.txt', '.csv', '.tsv', '.assoc', '.linear', '.gz')))
+
+
+def _sniff_separator(path):
+    import gzip
+
+    opener = gzip.open if str(path).endswith('.gz') else open
+    with opener(path, 'rt', encoding='utf-8', errors='replace') as handle:
+        first = handle.readline()
+    if '\t' in first:
+        return '\t'
+    if ',' in first:
+        return ','
+    return r'\s+'
+
+
+def _read_pvalue_column(path, pval_col=None):
+    """Read only the p-value column of a GWAS table; returns (values, column name or None)."""
+    import pandas as pd
+
+    sep = _sniff_separator(path)
+    header = pd.read_csv(path, sep=sep, nrows=0).columns
+    if pval_col is not None:
+        if pval_col not in header:
+            raise ValueError(f"column {pval_col!r} not in {path}; columns: {list(header)}")
+        column = pval_col
+    else:
+        lower = {str(c).lower(): c for c in header}
+        column = next((lower[c] for c in _PVALUE_COLUMNS if c in lower), None)
+    if column is not None:
+        return pd.read_csv(path, sep=sep, usecols=[column])[column].dropna().to_numpy(), str(column)
+
+    raw = pd.read_csv(path, sep=sep, header=None)
+    numeric = pd.to_numeric(raw.iloc[:, 0], errors='coerce') if raw.shape[1] == 1 else None
+    if numeric is None or numeric.isna().any():
+        raise ValueError(
+            f"no p-value column found in GWAS file: {path}. Columns present: {list(header)}. "
+            f"Pass pval_col, a file with one of {list(_PVALUE_COLUMNS)}, a headerless one-column "
+            f"file of p-values, or an array of p-values."
+        )
+    return numeric.to_numpy(), None
+
 
 def _phenotype_frame(phe):
     """Return a phenotype DataFrame from a CSV path or MCP JSON object."""
@@ -480,38 +542,46 @@ def register(mcp) -> None:  # type: ignore[no-untyped-def]
         return gwas.get_top_snps(gwas_file, n=int(n)).to_dict()
 
     @mcp.tool()
-    def calculate_lambda(pvalues):
-        """Calculate genomic inflation factor (lambda)."""
-        import numpy as np
-        import pandas as pd
+    def calculate_lambda(pvalues, pval_col=None):
+        """Genomic inflation factor (lambda_GC) from a GWAS result file or a list of p-values.
 
+        `pvalues` is either a path to a GWAS result table (.assoc.txt/.csv/.tsv, optionally
+        .gz; the p-value column is auto-detected unless `pval_col` is given; a headerless
+        one-column file of p-values also works) or a list / JSON array / comma-separated
+        string of p-values. Relative paths are resolved against the working directory,
+        then MRBIGR_WORKDIR. `n` counts the valid p-values in (0, 1] that were used.
+        """
+        import numpy as np
+        from mrbigr.core import gwas_stats
+
+        source_file = None
+        used_col = None
         values = pvalues
         if isinstance(pvalues, (str, Path)):
-            path = Path(str(pvalues)).expanduser()
-            if path.is_file():
-                # Auto-detect separator (tab/comma/whitespace) so .assoc.txt,
-                # .csv and .tsv all work; recognize the p-value column under any
-                # of the names used across the toolbox (consistent with
-                # qq_plot_data / manhattan_plot_data / get_top_snps).
-                df = pd.read_csv(path, sep=None, engine='python')
-                candidates = ['p_wald', 'p_score', 'p_lrt', 'pvalue', 'p_value',
-                              'p-value', 'p', 'p_bolt_lmm', 'p_bolt_lmm_inf']
-                lower = {str(c).lower(): c for c in df.columns}
-                pcol = next((lower[c] for c in candidates if c in lower), None)
-                if pcol is None:
-                    raise ValueError(
-                        f"no p-value column found in GWAS file: {path}. "
-                        f"Columns present: {list(df.columns)}. Pass a file with one of "
-                        f"{candidates}, or pass an array/comma-list of p-values."
-                    )
-                values = df[pcol].dropna().to_numpy()
+            text = str(pvalues).strip()
+            path = _resolve_input_path(text)
+            if path is not None:
+                source_file = str(path)
+                values, used_col = _read_pvalue_column(path, pval_col)
+            elif _looks_like_path(text):
+                raise FileNotFoundError(
+                    f"GWAS result file not found: {text} (cwd={os.getcwd()}, "
+                    f"MRBIGR_WORKDIR={os.environ.get('MRBIGR_WORKDIR')}). Pass an absolute path."
+                )
             else:
                 try:
-                    values = json.loads(str(pvalues))
+                    values = json.loads(text)
                 except json.JSONDecodeError:
-                    values = [float(v) for v in str(pvalues).split(',') if str(v).strip()]
-        arr = np.array(values, dtype=float)
-        return {"lambda": float(gwas.calculate_lambda(arr)), "n": int(arr.size)}
+                    values = [float(v) for v in text.split(',') if v.strip()]
+        lambda_gc, median_chi2, n = gwas_stats.lambda_gc(np.asarray(values, dtype=float))
+        return {
+            "lambda": float(lambda_gc),
+            "lambda_gc": float(lambda_gc),
+            "median_chi2": float(median_chi2),
+            "n": int(n),
+            "pval_col": used_col,
+            "source_file": source_file,
+        }
 
     @mcp.tool()
     def qq_plot_data(pvalues):

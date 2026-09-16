@@ -332,3 +332,58 @@ def test_calculate_lambda_accepts_inline_array_and_json_string() -> None:
     assert as_list["n"] == 5
     assert as_json["n"] == 5
     assert as_list["lambda"] == as_json["lambda"]
+
+
+def test_calculate_lambda_reports_column_and_source(tmp_path: Path) -> None:
+    server = _load_gwas_server()
+    assoc = tmp_path / "trait.assoc.txt"
+    assoc.write_text("rs\tp_lrt\tp_wald\nsnp1\t0.9\t0.5\nsnp2\t0.2\t0.1\n", encoding="utf-8")
+    fake_mcp = FakeMCP()
+    server.register(fake_mcp)
+
+    auto = fake_mcp.tools["calculate_lambda"](str(assoc))
+    chosen = fake_mcp.tools["calculate_lambda"](str(assoc), pval_col="p_lrt")
+
+    assert auto["pval_col"] == "p_wald"
+    assert chosen["pval_col"] == "p_lrt"
+    assert auto["source_file"] == str(assoc)
+    assert auto["lambda_gc"] == auto["lambda"]
+    assert auto["lambda"] != chosen["lambda"]
+
+
+def test_calculate_lambda_reads_headerless_pvalue_file(tmp_path: Path) -> None:
+    server = _load_gwas_server()
+    bare = tmp_path / "pvalues.txt"
+    bare.write_text("0.9\n0.5\n0.1\n0.05\n", encoding="utf-8")
+    fake_mcp = FakeMCP()
+    server.register(fake_mcp)
+
+    result = fake_mcp.tools["calculate_lambda"](str(bare))
+
+    assert result["n"] == 4
+    assert result["pval_col"] is None
+
+
+def test_calculate_lambda_resolves_relative_path_against_workdir(monkeypatch, tmp_path: Path) -> None:
+    server = _load_gwas_server()
+    (tmp_path / "gwas").mkdir()
+    (tmp_path / "gwas" / "lm.assoc.txt").write_text("rs\tp_wald\nsnp1\t0.5\nsnp2\t0.01\n", encoding="utf-8")
+    monkeypatch.setenv("MRBIGR_WORKDIR", str(tmp_path))
+    fake_mcp = FakeMCP()
+    server.register(fake_mcp)
+
+    result = fake_mcp.tools["calculate_lambda"]("gwas/lm.assoc.txt")
+
+    assert result["n"] == 2
+    assert result["source_file"] == str(tmp_path / "gwas" / "lm.assoc.txt")
+
+
+def test_calculate_lambda_missing_file_raises_clear_error(tmp_path: Path) -> None:
+    import pytest
+
+    server = _load_gwas_server()
+    fake_mcp = FakeMCP()
+    server.register(fake_mcp)
+
+    with pytest.raises(FileNotFoundError, match="GWAS result file not found"):
+        fake_mcp.tools["calculate_lambda"](str(tmp_path / "missing.assoc.txt"))

@@ -21,6 +21,8 @@ from scipy.stats import norm
 import os
 import warnings
 
+from . import gwas_stats
+
 warnings.filterwarnings("ignore")
 
 
@@ -156,40 +158,28 @@ def qq_plot(gwas_file, output_file=None, pval_col='p_wald', title='Q-Q Plot', dp
         elif 'pvalue' in df.columns:
             pval_col = 'pvalue'
     
-    # Get p-values
-    pvals = df[pval_col].dropna()
-    pvals = pvals[pvals > 0]
-    pvals = pvals[pvals <= 1]
-    
-    if len(pvals) == 0:
+    pvals = gwas_stats.clean_pvalues(df[pval_col].to_numpy())
+    if pvals.size == 0:
         return None
-    
-    # Observed -log10(p)
-    observed = -np.log10(sorted(pvals))
-    
-    # Expected -log10(p)
-    n = len(pvals)
-    expected = -np.log10(np.arange(1, n+1) / n)
-    
-    # Calculate lambda
-    chi2_obs = stats.chi2.ppf(1 - pvals, df=1)
-    median_chi2 = np.median(chi2_obs)
-    lambda_gc = median_chi2 / stats.chi2.ppf(0.5, df=1)
-    
+    expected, observed = gwas_stats.qq_points(pvals)
+    lambda_gc = gwas_stats.lambda_gc(pvals)[0]
+
     # Create figure
     fig, ax = plt.subplots(figsize=(8, 8))
-    
-    # Plot
-    ax.scatter(expected, observed, c='blue', s=10, alpha=0.5)
-    
-    # Add diagonal line
-    max_val = max(max(expected), max(observed))
-    ax.plot([0, max_val], [0, max_val], 'r--', linewidth=1, label='Expected')
-    
+
+    ax.scatter(expected, observed, c='blue', s=10, alpha=0.5, rasterized=True)
+
+    # The null line spans the expected range only; observed values can exceed it,
+    # but the x-axis must not be stretched to the largest observed -log10(P).
+    max_expected = float(expected.max())
+    ax.plot([0, max_expected], [0, max_expected], 'r--', linewidth=1, label='Null expectation')
+    ax.set_xlim(0, max_expected * 1.05)
+    ax.set_ylim(0, max(max_expected, float(observed.max())) * 1.05)
+
     # Labels
-    ax.set_xlabel('Expected -log10(p)', fontsize=12)
-    ax.set_ylabel('Observed -log10(p)', fontsize=12)
-    ax.set_title(f'{title}\nλ = {lambda_gc:.3f}', fontsize=14)
+    ax.set_xlabel(r'Expected $-\log_{10}(P)$', fontsize=12)
+    ax.set_ylabel(r'Observed $-\log_{10}(P)$', fontsize=12)
+    ax.set_title(f'{title}\n' + r'$\lambda_{GC}$' + f' = {lambda_gc:.3f} (n = {observed.size:,})', fontsize=14)
     
     ax.legend()
     ax.grid(True, alpha=0.3)

@@ -15,6 +15,7 @@ from scipy import stats
 from scipy.stats import chi2
 import statsmodels.api as sm
 import warnings
+from . import gwas_stats
 from . import parallel as multi
 from .paths import repo_root as _repo_root
 
@@ -504,21 +505,10 @@ def qq_plot(pvalues, output_file=None):
     Returns:
         Figure data
     """
-    # Remove NaN and > 1
-    pvalues = pvalues[~np.isnan(pvalues)]
-    pvalues = pvalues[pvalues <= 1]
-    pvalues = pvalues[pvalues > 0]
-    
-    if len(pvalues) == 0:
+    expected, observed = gwas_stats.qq_points(pvalues)
+    if observed.size == 0:
         return None
-    
-    # Observed -log10(p)
-    observed = -np.log10(sorted(pvalues))
-    
-    # Expected -log10(p)
-    n = len(pvalues)
-    expected = -np.log10(np.arange(1, n+1) / n)
-    
+
     return {'observed': observed, 'expected': expected}
 
 
@@ -622,20 +612,7 @@ def calculate_lambda(pvalues):
     Returns:
         Lambda value
     """
-    pvalues = pvalues[~np.isnan(pvalues)]
-    pvalues = pvalues[pvalues > 0]
-    
-    if len(pvalues) == 0:
-        return 1.0
-    
-    # Calculate median chi-square
-    chi2_obs = stats.chi2.ppf(1 - pvalues, df=1)
-    median_chi2 = np.median(chi2_obs)
-    
-    # Lambda = median(chi2) / median(chi2 under null)
-    lambda_gc = median_chi2 / stats.chi2.ppf(0.5, df=1)
-    
-    return lambda_gc
+    return gwas_stats.lambda_gc(pvalues)[0]
 
 
 

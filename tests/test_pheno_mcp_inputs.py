@@ -69,7 +69,13 @@ def test_filter_missing_accepts_csv_path(tmp_path: Path) -> None:
     finally:
         server.pheno.missing_filter = original
 
-    assert result == {"trait": {"s1": 1.0, "s2": 2.0}}
+    # A CSV-path input returns a file-backed summary rather than an inline table.
+    output_file = Path(result["output_file"])
+    assert result["rows"] == 2
+    assert result["columns"] == ["trait"]
+    assert output_file.is_file()
+    written = output_file.read_text(encoding="utf-8").splitlines()
+    assert written[1:] == ["s1,1.0", "s2,2.0"]
     assert list(captured["d"].index) == ["s1", "s2"]
     assert list(captured["d"].columns) == ["trait"]
     assert captured["missing_ratio"] == 0.1
