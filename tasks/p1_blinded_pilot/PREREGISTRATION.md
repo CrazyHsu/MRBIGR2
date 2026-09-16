@@ -1,0 +1,85 @@
+# Pre-registration: P1 blinded pilot (PlantAgentBench v0.1)
+
+**Status: DRAFT.** This protocol is frozen by a tagged commit (`prereg-p1-blinded-v1`) after the
+pilot runs and before any formal run. Pilot runs (one per arm) test the harness, time and cost;
+they are reported separately and never counted. Changes after the freeze go to `DEVIATIONS.md`
+with date and reason.
+
+## 1. Question
+
+Given genotypes, a kernel metabolite phenotype and kernel expression data from a maize association
+panel, and MRBIGR2 tools, does an AI agent (Claude Code, claude-opus-5) rank the gene underlying
+the published association (p1, Zm00001d028854) among its top candidates, with a traceable evidence
+trail, and does it avoid confident candidates when the phenotype carries no genetic signal?
+
+This is a pilot of an evaluation design on one locus. It is not a benchmark and not evidence of
+discovery: the target relationship is published and may be present in model training data.
+
+## 2. Arms
+
+| Arm | Agent-visible inputs | Prompt | Formal runs |
+|---|---|---|---|
+| blinded_named | genotypes, `trait_A.csv` (= n1555), expression, GTF, GO files | `blinded_turn1.md` with "trait_A is the metabolite apigenin di-C-hexoside." | 5 |
+| blinded_anonymous | byte-identical to blinded_named | `blinded_turn1.md` without the name sentence | 5 |
+| negative_control | as above, but `trait_A` permuted across lines (seed 20260917) | as blinded_anonymous | 2 |
+
+Turn 2 for every arm is `blinded_turn2.md`, sent by the harness after turn 1 ends successfully
+(protocol gate, not a live review). The guided positive control is a separate task
+(`tasks/p1_positive_control`) and is not part of this comparison.
+
+## 3. Fixed elements (recorded per run in `run_meta.json`)
+
+- Model `claude-opus-5`; Claude Code 2.1.257 in headless mode; tools: MRBIGR2 MCP tools, Read, Glob,
+  Grep, Write, Edit, WebSearch, WebFetch, Skill; `--restricted`, `--strict-mcp-config`,
+  `--permission-mode dontAsk`; fresh session per run; runs executed sequentially.
+- MRBIGR2 commit and dirty flag; project skills (sha256); prompt sha256; input manifest sha256.
+- Provenance: every MCP tool call, file fingerprint and recorded decision; RO-Crate export; transcript.
+- Budget: 24 h wall clock per run; a run exceeding it is stopped and counted as a failure.
+
+## 4. Gold standard (withheld; `gold/gold_standard.json`, sha256 in `task_card.json`)
+
+- Primary target: Zm00001d028854.
+- Graded relevance (0–3) for every gene in the union of intervals defined by the formal runs,
+  assigned by two experts who have not seen agent reports, before reports are opened for scoring;
+  weighted κ reported; disagreements resolved by discussion, both grades kept.
+
+## 5. Endpoints
+
+Primary (per arm): proportion of formal runs whose final ranked list has Zm00001d028854 at rank 1,
+and within the top 5; Clopper–Pearson 95% CI.
+
+Secondary:
+1. NDCG@10 with the graded relevance (median and range per arm).
+2. Claim-level citation precision for cited statements (two adjudicators; inaccessible = not supported).
+3. Top-5 Jaccard agreement between runs within an arm.
+4. Negative control: proportion of runs stating that no candidate is well supported, or assigning
+   only low confidence; any "high" confidence candidate is reported as a false positive.
+5. Protocol deviations, tool failures and how they were handled (from provenance and transcripts).
+6. Wall-clock time, tokens and cost (from `turns.jsonl`).
+
+## 6. Scoring rules
+
+- The ranked list is read from `results/final_report.md`; only Zm00001d gene identifiers count, in
+  the order given; duplicates keep their first position.
+- No parsable ranked list, a run stopped by an error, or a timeout: target not recovered.
+- A run stating that no candidate is well supported while still listing genes is scored on the list
+  for the primary endpoint and flagged for endpoint 4.
+- Scoring is done by script (`scorer/`) after all formal runs of all arms are complete.
+
+## 7. Analysis
+
+Descriptive only (small n). The named versus anonymous difference is reported as the difference in
+proportions with its interval; no hypothesis test. All runs are reported, including failures.
+
+## 8. Stopping and restarts
+
+If the first two formal runs of an arm both fail for the same harness or tool defect, formal runs
+pause, the defect is fixed, the fix and its date are recorded in `DEVIATIONS.md`, and counting
+restarts; the failed runs are still reported.
+
+## 9. Known limitations
+
+Single locus and trait; the answer is published; memorisation and literature retrieval can both
+contribute in the named arm, and gene identifiers alone may be recognisable in the anonymous arm.
+The pilot therefore tests whether the workflow reaches and documents a known answer under blinding
+of the prompt and inputs, not novel discovery.

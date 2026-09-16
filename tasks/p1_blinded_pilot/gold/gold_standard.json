@@ -1,0 +1,19 @@
+{
+  "task_id": "p1_blinded_pilot",
+  "withheld_from_agents": true,
+  "primary_target": {
+    "gene_id": "Zm00001d028854",
+    "symbol": "p1 (pericarp color1)",
+    "reference_genome": "B73 RefGen_v4 (Ensembl Plants release 50 annotation)",
+    "basis": "Target of the published MRBIGR analysis of kernel flavonoid metabolites (Xu et al., 2025, Plant Communications) and an R2R3-MYB regulator of 3-deoxyflavonoid (flavone C-glycoside and phlobaphene) biosynthesis described in the literature."
+  },
+  "graded_relevance": {
+    "scale": "0 none, 1 weak, 2 moderate, 3 validated causal",
+    "status": "to be assigned by two experts blind to agent outputs, for every gene in the union of the intervals defined by the runs, before outputs are unblinded",
+    "grades": {"Zm00001d028854": 3}
+  },
+  "trait_identity": {
+    "trait_A": "metabolite n1555, apigenin di-C-hexoside (E3 log2 normalized kernel abundance)",
+    "negative_control_trait_A": "n1555 values permuted across lines (numpy default_rng seed 20260917); no true association expected"
+  }
+}

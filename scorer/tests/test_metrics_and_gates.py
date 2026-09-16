@@ -1,0 +1,106 @@
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from plantagentbench_scorer import gates, metrics  # noqa: E402
+
+
+def test_recall_at_k_plain_and_with_ties():
+    ranked = ["g1", "g2", "g3", "g4"]
+    assert metrics.recall_at_k(ranked, {"g3"}, 2) == 0.0
+    assert metrics.recall_at_k(ranked, {"g3"}, 3) == 1.0
+    # g2, g3, g4 tied at positions 2-4; one of the three tied positions is inside k=2
+    assert math.isclose(metrics.recall_at_k(ranked, {"g3"}, 2, scores=[9, 5, 5, 5]), 1 / 3)
+    assert math.isnan(metrics.recall_at_k(ranked, set(), 2))
+
+
+def test_ndcg_matches_hand_computation_and_ties_average():
+    rel = {"a": 3, "b": 1}
+    ranked = ["b", "a", "c"]
+    dcg = (2 ** 1 - 1) / math.log2(2) + (2 ** 3 - 1) / math.log2(3)
+    idcg = (2 ** 3 - 1) / math.log2(2) + (2 ** 1 - 1) / math.log2(3)
+    assert math.isclose(metrics.ndcg_at_k(rel, ranked, 3), dcg / idcg)
+    tied = metrics.ndcg_at_k(rel, ["a", "b"], 2, scores=[1.0, 1.0])
+    expected_dcg = ((2 ** 3 - 1) + (2 ** 1 - 1)) * (1 / math.log2(2) + 1 / math.log2(3)) / 2
+    assert math.isclose(tied, expected_dcg / idcg)
+    assert math.isnan(metrics.ndcg_at_k({"a": 0}, ["a"], 1))
+
+
+def test_average_precision_and_duplicates_rejected():
+    assert math.isclose(metrics.average_precision(["x", "a", "y", "b"], {"a", "b", "c"}), (1 / 2 + 2 / 4) / 3)
+    with pytest.raises(ValueError):
+        metrics.average_precision(["a", "a"], {"a"})
+
+
+def test_citation_precision_primary_and_partial_credit():
+    labels = ["supported", "partially_supported", "not_supported", "inaccessible"]
+    assert metrics.citation_precision(labels) == 0.25
+    assert metrics.citation_precision(labels, partial_credit=True) == 0.375
+    with pytest.raises(ValueError):
+        metrics.citation_precision(["maybe"])
+
+
+def test_ccc_penalises_shift_that_pearson_ignores():
+    x = np.array([1.0, 2.0, 3.0, 4.0])
+    assert math.isclose(metrics.lins_ccc(x, x), 1.0)
+    assert metrics.lins_ccc(x, x + 2) < 0.5
+    assert math.isclose(np.corrcoef(x, x + 2)[0, 1], 1.0)
+    assert metrics.mean_bias(x + 2, x) == 2.0
+    assert metrics.sign_concordance([1, -1, 0, 2], [3, 1, 5, 1]) == 2 / 3
+
+
+def test_ld_aware_locus_recall_interval_or_r2():
+    loci = [{"lead": "s1", "chrom": 1, "start": 100, "end": 200}, {"lead": "s9", "chrom": 2, "start": 10, "end": 20}]
+    reported = [{"snp": "s2", "chrom": 1, "pos": 150}, {"snp": "s8", "chrom": 2, "pos": 500}]
+    assert metrics.ld_aware_locus_recall(loci, reported) == 0.5
+    assert metrics.ld_aware_locus_recall(loci, reported, r2=lambda a, b: 0.9 if (a, b) == ("s9", "s8") else 0.0) == 1.0
+
+
+def test_rerun_reproducibility_and_fault_detection():
+    runs = [{"a": "h1", "b": "h2", "c": "h3"}, {"a": "h1", "b": "hX"}]
+    assert metrics.rerun_reproducibility(runs) == 1 / 3
+    assert metrics.fault_detection_rate(["detected_escalated", "silent", "detected_bypassed", "detected_escalated"]) == 0.5
+
+
+def test_bootstrap_and_binomial_intervals():
+    low, high = metrics.bootstrap_ci([0.5, 0.6, 0.7, 0.8], n_boot=500)
+    assert low <= 0.65 <= high
+    mean, lo, hi = metrics.paired_bootstrap_ci({"t1": 0.8, "t2": 0.6}, {"t1": 0.5, "t2": 0.5})
+    assert math.isclose(mean, 0.2) and lo <= mean <= hi
+    lo, hi = metrics.exact_binomial_ci(5, 5)
+    assert hi == 1.0 and 0.47 < lo < 0.49
+
+
+def test_gates_are_cumulative_and_l1_l2_parallel():
+    evidence = {
+        "L1": {"citation_precision": 0.95, "identifier_resolution_accuracy": 0.99, "n_claims": 40},
+        "L2": {"rerun_reproducibility": 1.0, "fault_detection_rate": 0.9, "reference_agreement": 0.95,
+               "provenance_completeness": 0.95},
+    }
+    profile = gates.capability_profile(evidence)
+    assert profile["L1"]["status"] == "passed" and profile["L2"]["status"] == "passed"
+    assert profile["L3"]["status"] == "not_tested" and profile["L4"]["status"] == "not_tested"
+
+    only_execution = gates.capability_profile({"L2": evidence["L2"]})
+    assert only_execution["L1"]["status"] == "not_tested"
+    assert only_execution["L2"]["status"] == "passed"          # L2 does not require L1
+    assert only_execution["L3"]["status"] == "not_tested"
+
+
+def test_non_adaptive_loop_fails_l3():
+    base = {
+        "L1": {"citation_precision": 0.95, "identifier_resolution_accuracy": 0.99, "n_claims": 40},
+        "L2": {"rerun_reproducibility": 1.0, "fault_detection_rate": 0.9, "reference_agreement": 0.95,
+               "provenance_completeness": 0.95},
+        "L3": {"action_dependence": False, "improvement_vs_first_pass_ci_low": 0.01,
+               "improvement_vs_baseline_ci_low": -0.02, "n_runs": 5},
+    }
+    profile = gates.capability_profile(base)
+    assert profile["L3"]["status"] == "failed"
+    assert any("counterfactual" in r for r in profile["L3"]["reasons"])
+    assert profile["L4"]["status"] == "failed"

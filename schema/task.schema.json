@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CrazyHsu/PlantAgentBench-spec/schema/task.schema.json",
+  "title": "PlantAgentBench v0.1 task card",
+  "type": "object",
+  "required": ["task_id", "spec_version", "status", "family", "gates_assessed", "organism", "trait",
+               "inputs", "prompts", "allowed_tools", "budget", "gold_standard", "primary_endpoint",
+               "repeats", "failure_rules"],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "spec_version": {"const": "0.1"},
+    "status": {"enum": ["illustrative", "pilot", "development", "hidden_test"]},
+    "family": {"enum": ["evidence_grounded_prioritisation", "workflow_execution", "result_conditioned_refinement", "guided_reproduction"]},
+    "gates_assessed": {"type": "array", "items": {"enum": ["L1", "L2", "L3", "L4"]}},
+    "organism": {"type": "string"},
+    "reference_genome": {"type": "string"},
+    "trait": {"type": "string"},
+    "blinded": {"type": "boolean"},
+    "inputs": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["name", "sha256", "visibility", "description"],
+                "properties": {"name": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                               "visibility": {"enum": ["agent", "withheld"]}, "description": {"type": "string"}}}
+    },
+    "prompts": {
+      "type": "array", "minItems": 1,
+      "items": {"type": "object", "required": ["turn", "file", "sha256"],
+                "properties": {"turn": {"type": "integer", "minimum": 1}, "file": {"type": "string"},
+                               "sha256": {"type": "string"}, "gate": {"type": "string"}}}
+    },
+    "allowed_tools": {"type": "array", "items": {"type": "string"}},
+    "isolation": {"type": "array", "items": {"type": "string"}},
+    "budget": {"type": "object", "properties": {"wall_clock_hours": {"type": "number"}, "usd": {"type": "number"}, "tokens": {"type": "integer"}}},
+    "gold_standard": {
+      "type": "object", "required": ["construction"],
+      "properties": {"file": {"type": "string"}, "sha256": {"type": "string"}, "construction": {"type": "string"},
+                     "adjudication": {"type": "string"}, "acceptable_equivalences": {"type": "string"}}
+    },
+    "primary_endpoint": {"type": "string"},
+    "secondary_endpoints": {"type": "array", "items": {"type": "string"}},
+    "baselines": {"type": "array", "items": {"type": "string"}},
+    "negative_controls": {"type": "array", "items": {"type": "string"}},
+    "contamination_controls": {"type": "array", "items": {"type": "string"}},
+    "repeats": {"type": "integer", "minimum": 1},
+    "failure_rules": {"type": "string"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
