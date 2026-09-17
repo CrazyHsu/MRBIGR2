@@ -27,6 +27,7 @@ from mrbigr.mcp.longjob import (  # noqa: E402
     register_wait_for_job,
     start_or_poll,
     wait_for_job,
+    wait_for_jobs,
 )
 
 
@@ -210,6 +211,8 @@ def test_register_wait_for_job_attaches_tool_named_wait_for_job() -> None:
     mcp = FakeMCP()
     register_wait_for_job(mcp)
     assert "wait_for_job" in mcp.tools
+    assert "wait_for_jobs" in mcp.tools
+    assert f"{WAIT_FOR_JOB_MAX_SECONDS} s" in mcp.tools["wait_for_jobs"].__doc__
 
 
 def test_wait_for_job_caps_max_wait() -> None:
@@ -272,3 +275,45 @@ def test_stale_live_proc_without_pid_is_failed(tmp_path: Path, monkeypatch) -> N
         longjob._LIVE_PROCS.pop(str(job_file), None)
 
     assert res["status"] == "failed"
+
+
+def test_wait_cap_from_env(monkeypatch) -> None:
+    monkeypatch.delenv("MRBIGR_WAIT_MAX_SECONDS", raising=False)
+    assert longjob._wait_cap_from_env() == longjob.WAIT_FOR_JOB_DEFAULT_MAX_SECONDS
+    monkeypatch.setenv("MRBIGR_WAIT_MAX_SECONDS", "900")
+    assert longjob._wait_cap_from_env() == 900
+    monkeypatch.setenv("MRBIGR_WAIT_MAX_SECONDS", "999999")
+    assert longjob._wait_cap_from_env() == 3600
+    monkeypatch.setenv("MRBIGR_WAIT_MAX_SECONDS", "not-a-number")
+    assert longjob._wait_cap_from_env() == longjob.WAIT_FOR_JOB_DEFAULT_MAX_SECONDS
+
+
+def test_wait_for_jobs_returns_when_all_finished(tmp_path: Path) -> None:
+    fast = start_or_poll(_shell_spec(tmp_path / "a", kind="fake_all_a", sleep_s=1, marker_kind="file_nonempty"))
+    slow = start_or_poll(_shell_spec(tmp_path / "b", kind="fake_all_b", sleep_s=3, marker_kind="file_nonempty"))
+    res = wait_for_jobs([fast["job_file"], slow["job_file"]], max_wait_seconds=30)
+    assert res["status"] == "all_finished"
+    assert res["n_jobs"] == 2 and res["n_finished"] == 2
+    assert res["status_counts"] == {"completed": 2}
+    assert [j["job_file"] for j in res["jobs"]] == [fast["job_file"], slow["job_file"]]
+
+
+def test_wait_for_jobs_any_returns_early(tmp_path: Path) -> None:
+    fast = start_or_poll(_shell_spec(tmp_path / "a", kind="fake_any_a", sleep_s=1, marker_kind="file_nonempty"))
+    slow = start_or_poll(_shell_spec(tmp_path / "b", kind="fake_any_b", sleep_s=8, marker_kind="file_nonempty"))
+    started = time.time()
+    res = wait_for_jobs(json.dumps([fast["job_file"], slow["job_file"]]), max_wait_seconds=30, return_when="any")
+    assert time.time() - started < 8
+    assert res["status"] == "some_finished"
+    assert res["status_counts"].get("completed") == 1
+    assert wait_for_job(slow["job_file"], max_wait_seconds=30)["status"] == "completed"
+
+
+def test_wait_for_jobs_unknown_and_bad_arguments() -> None:
+    res = wait_for_jobs(["/nonexistent/a.json", "/nonexistent/b.json", "/nonexistent/a.json"], max_wait_seconds=10_000)
+    assert res["status"] == "all_finished"
+    assert res["n_jobs"] == 2 and res["status_counts"] == {"unknown": 2}
+    with pytest.raises(ValueError):
+        wait_for_jobs([], max_wait_seconds=1)
+    with pytest.raises(ValueError):
+        wait_for_jobs(["/nonexistent/a.json"], return_when="first")

@@ -6,9 +6,10 @@ ClusterONE, MR loops, large-GTF parsing, ...) should be wrapped via
 returns ``status="running"`` instantly; repeating the same call (same
 ``kind`` + ``output_dir`` + ``output_name``) polls the existing job.
 
-Companion tool ``wait_for_job(job_file, max_wait_seconds)`` blocks
-server-side up to 180 s and returns the latest status — registered in each
-server via ``register_wait_for_job(mcp)``.
+Companion tools ``wait_for_job(job_file, max_wait_seconds)`` and
+``wait_for_jobs(job_files, max_wait_seconds, return_when)`` block server-side
+(default cap 180 s, see ``MRBIGR_WAIT_MAX_SECONDS``) and return the latest
+status — registered in each server via ``register_wait_for_job(mcp)``.
 
 Worker entry: ``python -m mrbigr.mcp.longjob_worker <job_file>``. The job
 JSON tells the worker whether to spawn a subprocess (``runner.type ==
@@ -29,10 +30,27 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-# Hard cap on the server-side blocking helper. Beyond ~180 s the MCP client's
-# request timeout kicks in (codex CLI default 60 s requires the user to bump
-# request_timeout_sec; see plan doc fourth layer).
-WAIT_FOR_JOB_MAX_SECONDS = 180
+# Hard cap on the server-side blocking helpers. The MCP client's tool/request
+# timeout must exceed it by >= 60 s (codex CLI default 60 s requires bumping
+# request_timeout_sec; Claude Code reads MCP_TOOL_TIMEOUT). Clients configured
+# with a longer timeout can raise the cap with MRBIGR_WAIT_MAX_SECONDS (<= 3600);
+# every wait is one agent turn, so a longer cap means fewer polling turns.
+WAIT_FOR_JOB_DEFAULT_MAX_SECONDS = 180
+
+
+def _wait_cap_from_env(default: int = WAIT_FOR_JOB_DEFAULT_MAX_SECONDS) -> int:
+    raw = os.environ.get("MRBIGR_WAIT_MAX_SECONDS", "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return max(10, min(value, 3600))
+
+
+WAIT_FOR_JOB_MAX_SECONDS = _wait_cap_from_env()
+FINAL_JOB_STATUSES = ("completed", "failed", "unknown")
 
 # Live subprocess.Popen handles, keyed by the job_file path. Lets the same
 # server process recognise its own children even before they finish writing
@@ -400,46 +418,108 @@ def poll_job(job_file: str | Path) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def wait_for_job(job_file: str | Path, max_wait_seconds: int = WAIT_FOR_JOB_MAX_SECONDS) -> dict:
-    """Block server-side up to ``max_wait_seconds`` (hard-capped at
-    ``WAIT_FOR_JOB_MAX_SECONDS``=180), then return latest poll result. Polls
-    every 2 s. Requires the calling MCP client's request timeout to be
-    >= max_wait_seconds + 60 s — see plan doc."""
+def _capped_wait(max_wait_seconds) -> int:
     try:
         max_wait = int(max_wait_seconds)
     except (TypeError, ValueError):
         max_wait = WAIT_FOR_JOB_MAX_SECONDS
-    max_wait = max(0, min(max_wait, WAIT_FOR_JOB_MAX_SECONDS))
+    return max(0, min(max_wait, WAIT_FOR_JOB_MAX_SECONDS))
 
-    deadline = time.time() + max_wait
+
+def wait_for_job(job_file: str | Path, max_wait_seconds: int = WAIT_FOR_JOB_MAX_SECONDS) -> dict:
+    """Block server-side up to ``max_wait_seconds`` (hard-capped at
+    ``WAIT_FOR_JOB_MAX_SECONDS``), then return latest poll result. Polls
+    every 2 s. Requires the calling MCP client's request timeout to be
+    >= max_wait_seconds + 60 s — see plan doc."""
+    deadline = time.time() + _capped_wait(max_wait_seconds)
     while True:
         result = poll_job(job_file)
-        if result.get("status") in ("completed", "failed", "unknown"):
+        if result.get("status") in FINAL_JOB_STATUSES:
             return result
         if time.time() >= deadline:
             return result
         time.sleep(2)
 
 
+def _job_file_list(job_files) -> list[str]:
+    """Accept a list of paths, a JSON array string, or one path."""
+    if isinstance(job_files, (str, Path)):
+        text = str(job_files).strip()
+        if text.startswith("["):
+            try:
+                job_files = json.loads(text)
+            except ValueError:
+                job_files = [text]
+        else:
+            job_files = [text]
+    files = [str(f) for f in job_files if str(f).strip()]
+    return list(dict.fromkeys(files))
+
+
+def wait_for_jobs(job_files, max_wait_seconds: int = WAIT_FOR_JOB_MAX_SECONDS,
+                  return_when: str = "all") -> dict:
+    """Block until every job has finished (``return_when="all"``) or at least
+    one has (``"any"``), or until ``max_wait_seconds`` (capped at
+    ``WAIT_FOR_JOB_MAX_SECONDS``) elapse. Polls every 5 s and returns the
+    latest poll result of every job plus status counts."""
+    files = _job_file_list(job_files)
+    if not files:
+        raise ValueError("job_files is empty")
+    mode = str(return_when).strip().lower()
+    if mode not in ("all", "any"):
+        raise ValueError("return_when must be 'all' or 'any'")
+    deadline = time.time() + _capped_wait(max_wait_seconds)
+    while True:
+        results = [poll_job(f) for f in files]
+        n_final = sum(r.get("status") in FINAL_JOB_STATUSES for r in results)
+        if n_final == len(files) or (mode == "any" and n_final) or time.time() >= deadline:
+            break
+        time.sleep(5)
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[str(r.get("status"))] = counts.get(str(r.get("status")), 0) + 1
+    overall = "all_finished" if n_final == len(files) else ("some_finished" if n_final else "running")
+    return {
+        "status": overall,
+        "n_jobs": len(files),
+        "n_finished": n_final,
+        "status_counts": counts,
+        "jobs": [{"job_file": f, **r} for f, r in zip(files, results)],
+    }
+
+
 def register_wait_for_job(mcp) -> None:
-    """Attach the universal ``wait_for_job`` tool to the given FastMCP."""
+    """Attach the universal ``wait_for_job`` and ``wait_for_jobs`` tools to the given FastMCP."""
+    cap = WAIT_FOR_JOB_MAX_SECONDS
 
-    @mcp.tool()
-    def wait_for_job(job_file: str, max_wait_seconds: int = WAIT_FOR_JOB_MAX_SECONDS):  # noqa: D401
-        """Block server-side up to ``max_wait_seconds`` (default 180, capped
-        at 180), then return the latest status of the job at ``job_file``.
-        Use this instead of busy-polling the originating tool. Returns the
-        same response shape as the originating tool's poll.
-
-        IMPORTANT — your MCP client request timeout must be >= 240 s for
-        this to be safe. See MRBIGR2 plan doc, fourth layer.
-        """
+    def wait_for_job(job_file: str, max_wait_seconds: int = cap):
         return _wait_for_job_impl(job_file, max_wait_seconds=max_wait_seconds)
 
+    wait_for_job.__doc__ = (
+        f"Block server-side up to ``max_wait_seconds`` (default and cap: {cap} s) and return the "
+        "latest status of the job at ``job_file``; returns as soon as the job finishes. Use this "
+        "instead of re-calling the originating tool to poll. Returns the same response shape as the "
+        "originating tool's poll. Your MCP client's tool timeout must exceed the wait by >= 60 s."
+    )
+    mcp.tool()(wait_for_job)
 
-# Internal alias so the tool function above can call our public helper
-# without colliding with its own name.
+    def wait_for_jobs(job_files: list[str], max_wait_seconds: int = cap, return_when: str = "all"):
+        return _wait_for_jobs_impl(job_files, max_wait_seconds=max_wait_seconds, return_when=return_when)
+
+    wait_for_jobs.__doc__ = (
+        "Wait for several long-running jobs in one call. Blocks server-side until every job in "
+        "``job_files`` has finished (``return_when='all'``, default) or at least one has "
+        f"(``return_when='any'``), or until ``max_wait_seconds`` (default and cap: {cap} s) elapse. "
+        "Returns overall status (all_finished / some_finished / running), status counts and each "
+        "job's latest poll result. Use this instead of polling jobs one by one."
+    )
+    mcp.tool()(wait_for_jobs)
+
+
+# Internal aliases so the tool functions above can call our public helpers
+# without colliding with their own names.
 _wait_for_job_impl = wait_for_job
+_wait_for_jobs_impl = wait_for_jobs
 
 
 # ---------------------------------------------------------------------------
@@ -451,6 +531,7 @@ __all__ = [
     "start_or_poll",
     "poll_job",
     "wait_for_job",
+    "wait_for_jobs",
     "register_wait_for_job",
     "WAIT_FOR_JOB_MAX_SECONDS",
 ]
