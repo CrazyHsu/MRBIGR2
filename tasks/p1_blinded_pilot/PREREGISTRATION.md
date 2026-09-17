@@ -3,7 +3,8 @@
 **Status: DRAFT.** This protocol is frozen by a tagged commit (`prereg-p1-blinded-v1`) after the
 pilot runs and before any formal run. Pilot runs (one per arm) test the harness, time and cost;
 they are reported separately and never counted. Changes after the freeze go to `DEVIATIONS.md`
-with date and reason.
+with date and reason. Pilot history and harness changes before the freeze are logged in the run
+harness (`P1_rerun/harness/CHANGELOG.md`, archived with the evidence package).
 
 ## 1. Question
 
@@ -27,6 +28,12 @@ Turn 2 for every arm is `blinded_turn2.md`, sent by the harness after turn 1 end
 (protocol gate, not a live review). The guided positive control is a separate task
 (`tasks/p1_positive_control`) and is not part of this comparison.
 
+The prompt describes the data as they are: `trait_A` is log2(x + 1) of LC-MS/MS intensities
+normalised to a pooled reference sample, measured in mature kernels from one field experiment
+(0 = no recorded value); expression is RNA-seq of immature kernels 15 days after pollination from a
+separate planting, rank-based inverse-normal transformed per gene. This description names no gene,
+locus or pathway.
+
 ## 3. Fixed elements (recorded per run in `run_meta.json`)
 
 - Model `claude-opus-5`; Claude Code 2.1.257 in headless mode; tools: MRBIGR2 MCP tools, Read, Glob,
@@ -34,7 +41,16 @@ Turn 2 for every arm is `blinded_turn2.md`, sent by the harness after turn 1 end
   `--permission-mode dontAsk`; fresh session per run; runs executed sequentially.
 - MRBIGR2 commit and dirty flag; project skills (sha256); prompt sha256; input manifest sha256.
 - Provenance: every MCP tool call, file fingerprint and recorded decision; RO-Crate export; transcript.
-- Budget: 24 h wall clock per run; a run exceeding it is stopped and counted as a failure.
+- Long-running MRBIGR2 jobs: one `wait_for_job`/`wait_for_jobs` call blocks for at most 900 s
+  (`MRBIGR_WAIT_MAX_SECONDS`; Claude Code `MCP_TOOL_TIMEOUT` 1,200,000 ms).
+- Usage limits: runs use the investigators' Claude subscription and start one at a time in a night
+  window (02:00–05:00, Asia/Shanghai). If a turn ends on the provider's usage limit, the harness
+  waits for the reset and resumes the same session with the fixed message
+  `harness/prompts/continue_after_limit.md` (at most 6 times per turn); if the reset falls after
+  08:00 the run is paused and resumed the next night in the same way. Every interruption and
+  continuation is recorded in `turns.jsonl` and reported.
+- Budget: 24 h of active wall clock per run (waits for a usage-limit reset excluded); a run exceeding
+  it is stopped and counted as a failure.
 
 ## 4. Gold standard (withheld; `gold/gold_standard.json`, sha256 in `task_card.json`)
 

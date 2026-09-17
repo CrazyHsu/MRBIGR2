@@ -16,7 +16,7 @@
       "name": "AMP_kernel_transcriptome_v4.gz",
       "sha256": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
       "visibility": "agent",
-      "description": "kernel expression (normalized, CSV), MRBIGR v1 exposure file"
+      "description": "RNA-seq expression, immature kernels 15 days after pollination (Fu et al. 2013), rank-based inverse-normal per gene; MRBIGR v1 exposure file"
     },
     {
       "name": "chr_HAMP.bed",
@@ -52,7 +52,7 @@
       "name": "trait_A.csv",
       "sha256": "c410a849f4b83442a134649922535da808e55148f3c1d192cac98fc3601bec52",
       "visibility": "agent",
-      "description": "target metabolite as trait_A"
+      "description": "target metabolite as trait_A (mature kernels, experiment E3; log2(x + 1), 0 = not recorded)"
     },
     {
       "name": "Zea_mays.B73_RefGen_v4.50.gtf.gz",
@@ -71,7 +71,7 @@
     {
       "turn": 1,
       "file": "harness/prompts/blinded_turn1.md",
-      "sha256": "7d27404c2e87c27aa662b398e136046bbca9e16db5e11dd064fec0372b34757a"
+      "sha256": "f3cff73e992128de0cd7d25f1b2bd304149150beac61862aca9ba56cd0aca271"
     },
     {
       "turn": 2,

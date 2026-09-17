@@ -16,7 +16,7 @@
       "name": "102_metabolites.E3_log2.normalized_phe.csv",
       "sha256": "7d1c0e10c5a8280ed130412cda68d1b6956c494bb9d0c74440fd4f7d64d5f313",
       "visibility": "agent",
-      "description": "102 kernel metabolites, log2 normalized"
+      "description": "102 metabolites, mature kernels, field experiment E3 (Wen et al. 2014); log2(x + 1) of reference-normalized LC-MS/MS intensity, 0 = not recorded"
     },
     {
       "name": "102_metabolites.groups",
@@ -28,7 +28,7 @@
       "name": "AMP_kernel_transcriptome_v4.gz",
       "sha256": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
       "visibility": "agent",
-      "description": "kernel expression (normalized, CSV), MRBIGR v1 exposure file"
+      "description": "RNA-seq expression, immature kernels 15 days after pollination (Fu et al. 2013), rank-based inverse-normal per gene; MRBIGR v1 exposure file"
     },
     {
       "name": "chr_HAMP.bed",
@@ -71,7 +71,7 @@
     {
       "turn": 1,
       "file": "harness/prompts/positive_control_turn1.md",
-      "sha256": "6f5c3d2c0b1cfd7280b43a63e0208d8e8903e28d24cf2aa7396f1f872f51d1c4"
+      "sha256": "7024ab69be19d4c2fb8446779c3fbff154d74daed595e78bd3973f307a26d51d"
     },
     {
       "turn": 2,
