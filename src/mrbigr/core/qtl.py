@@ -74,9 +74,12 @@ def detect_qtl(gwas_file, p1=1e-7, p2=1e-5, p2n=5, window=500000):
         p2: Suggestive threshold (secondary SNP threshold)
         p2n: Minimum number of secondary significant SNPs in a QTL
         window: Window for merging nearby SNPs
-    
+
     Returns:
-        DataFrame with QTL intervals
+        DataFrame with QTL intervals. A cluster is reported when its lead SNP passes p1 **or**
+        when it contains at least p2n SNPs below p2, so a region's lead SNP need not pass p1;
+        the columns ``lead_below_p1``, ``n_snps_below_p2`` and ``qualifies_by`` say which
+        rule applied.
     """
     if isinstance(gwas_file, pd.DataFrame):
         df = gwas_file.copy()
@@ -110,11 +113,32 @@ def detect_qtl(gwas_file, p1=1e-7, p2=1e-5, p2n=5, window=500000):
     if len(candidate_snps) == 0:
         return pd.DataFrame()
     
+    def _region(chr_val, cluster):
+        """A cluster becomes a region if its lead SNP passes p1 OR it holds >= p2n SNPs below p2.
+        Which rule applied is reported, so a region whose lead does not pass p1 is recognisable."""
+        cluster_df = pd.DataFrame(cluster)
+        n_secondary = int((cluster_df[p_col] < p2).sum())
+        lead_below_p1 = bool((cluster_df[p_col] < p1).any())
+        if not (lead_below_p1 or n_secondary >= p2n):
+            return None
+        lead = cluster_df.loc[cluster_df[p_col].idxmin()]
+        return {
+            'CHR': chr_val,
+            'qtl_start': int(cluster_df[pos_col].min()),
+            'qtl_end': int(cluster_df[pos_col].max()),
+            'SNP': lead.get('rs', lead.get('snp', f"{chr_val}:{lead[pos_col]}")),
+            'P': lead[p_col],
+            'qtl_length': int(cluster_df[pos_col].max() - cluster_df[pos_col].min()),
+            'n_snps_below_p2': n_secondary,
+            'lead_below_p1': lead_below_p1,
+            'qualifies_by': 'lead_below_p1' if lead_below_p1 else 'cluster_size',
+        }
+
     # Group by chromosome and merge nearby regions
     qtls = []
     for chr_val in candidate_snps[chr_col].unique():
         chr_snps = candidate_snps[candidate_snps[chr_col] == chr_val].sort_values(pos_col)
-        
+
         # Build candidate clusters from suggestive SNPs.
         current_cluster = None
         for _, snp in chr_snps.iterrows():
@@ -123,36 +147,16 @@ def detect_qtl(gwas_file, p1=1e-7, p2=1e-5, p2n=5, window=500000):
             elif snp[pos_col] - current_cluster[-1][pos_col] < window:
                 current_cluster.append(snp)
             else:
-                cluster_df = pd.DataFrame(current_cluster)
-                n_secondary = int((cluster_df[p_col] < p2).sum())
-                has_strong = bool((cluster_df[p_col] < p1).any())
-                if has_strong or n_secondary >= p2n:
-                    lead = cluster_df.loc[cluster_df[p_col].idxmin()]
-                    qtls.append({
-                        'CHR': chr_val,
-                        'qtl_start': int(cluster_df[pos_col].min()),
-                        'qtl_end': int(cluster_df[pos_col].max()),
-                        'SNP': lead.get('rs', lead.get('snp', f"{chr_val}:{lead[pos_col]}")),
-                        'P': lead[p_col],
-                        'qtl_length': int(cluster_df[pos_col].max() - cluster_df[pos_col].min())
-                    })
+                region = _region(chr_val, current_cluster)
+                if region is not None:
+                    qtls.append(region)
                 current_cluster = [snp]
-        
+
         if current_cluster is not None:
-            cluster_df = pd.DataFrame(current_cluster)
-            n_secondary = int((cluster_df[p_col] < p2).sum())
-            has_strong = bool((cluster_df[p_col] < p1).any())
-            if has_strong or n_secondary >= p2n:
-                lead = cluster_df.loc[cluster_df[p_col].idxmin()]
-                qtls.append({
-                    'CHR': chr_val,
-                    'qtl_start': int(cluster_df[pos_col].min()),
-                    'qtl_end': int(cluster_df[pos_col].max()),
-                    'SNP': lead.get('rs', lead.get('snp', f"{chr_val}:{lead[pos_col]}")),
-                    'P': lead[p_col],
-                    'qtl_length': int(cluster_df[pos_col].max() - cluster_df[pos_col].min())
-                })
-    
+            region = _region(chr_val, current_cluster)
+            if region is not None:
+                qtls.append(region)
+
     result = pd.DataFrame(qtls)
     if len(result) > 0:
         result['qtl_length'] = result['qtl_end'] - result['qtl_start']

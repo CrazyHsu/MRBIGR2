@@ -246,7 +246,9 @@ def subset_plink(input_prefix, output_prefix, chromosomes=None, proportion=None,
         seed: Random seed used with proportion-based subset
 
     Returns:
-        True if successful
+        dict: ``success``, ``output_prefix`` and the variant/sample counts when it worked;
+        ``returncode`` and PLINK's message when it did not. PLINK cannot create directories,
+        so the parent directory of *output_prefix* is created here.
     """
     has_chromosomes = chromosomes is not None and str(chromosomes).strip() != ""
     has_proportion = proportion is not None
@@ -254,6 +256,8 @@ def subset_plink(input_prefix, output_prefix, chromosomes=None, proportion=None,
     if has_chromosomes == has_proportion:
         raise ValueError("Specify exactly one of 'chromosomes' or 'proportion'.")
 
+    output_prefix = os.path.abspath(str(output_prefix))
+    os.makedirs(os.path.dirname(output_prefix), exist_ok=True)
     cmd = [PLINK_BIN, "--bfile", input_prefix, "--make-bed", "--out", output_prefix]
 
     if has_chromosomes:
@@ -271,7 +275,24 @@ def subset_plink(input_prefix, output_prefix, chromosomes=None, proportion=None,
         cmd.extend(["--thin", str(proportion), "--seed", str(int(seed))])
 
     result = subprocess.run(cmd, capture_output=True, text=True)
-    return result.returncode == 0
+    produced = os.path.exists(output_prefix + ".bed")
+    info = {
+        "success": bool(result.returncode == 0 and produced),
+        "output_prefix": output_prefix,
+        "command": " ".join(cmd),
+    }
+    if info["success"]:
+        for key, path in (("n_variants", output_prefix + ".bim"), ("n_samples", output_prefix + ".fam")):
+            try:
+                with open(path, encoding="utf-8", errors="replace") as handle:
+                    info[key] = sum(1 for _ in handle)
+            except OSError:
+                info[key] = None
+    else:
+        info["returncode"] = result.returncode
+        info["error"] = ((result.stderr or "") + "\n" + (result.stdout or "")).strip()[-800:]
+    return info
+
 
 def snp_qc(input_prefix, output_prefix, maf=0.05, missing_rate=0.2, mind=0.2):
     """SNP quality control using PLINK.

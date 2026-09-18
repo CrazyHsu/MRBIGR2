@@ -104,10 +104,35 @@ def register(mcp) -> None:  # type: ignore[no-untyped-def]
 
     @mcp.tool()
     def haplotype_test(pheno_df, geno_df, snp_id, test_method='t-test'):
-        """Perform statistical test for haplotype effect."""
+        """Compare trait values between the genotype groups of one SNP.
+
+        Returns status='ok' with one record per trait (test, statistic, pvalue, group sizes,
+        means and medians), or status='no_result' with the reason — never an empty response.
+        """
         from mrbigr.core._argjson import coerce_table
-        result = peak.haplotype_test(coerce_table(pheno_df), coerce_table(geno_df), snp_id, test_method=test_method)
-        return result.to_dict() if result is not None else None
+        pheno_table, geno_table = coerce_table(pheno_df), coerce_table(geno_df)
+        result = peak.haplotype_test(pheno_table, geno_table, snp_id, test_method=test_method)
+        if result is None or len(result) == 0:
+            columns = [str(c) for c in getattr(geno_table, "columns", [])]
+            matched = [c for c in columns if c == str(snp_id) or c.startswith(f"{snp_id}_")]
+            traits = [str(c) for c in getattr(pheno_table, "columns", [])]
+            return {
+                "status": "no_result",
+                "reason": ("snp_not_in_genotype_table" if not matched
+                           else "no_trait_with_two_or_more_genotype_groups"),
+                "snp": str(snp_id),
+                "n_genotype_columns": len(columns),
+                "genotype_columns_head": columns[:10],
+                "trait_columns_head": traits[:10],
+            }
+        records = json.loads(result.to_json(orient="records"))
+        return {
+            "status": "ok",
+            "snp": str(snp_id),
+            "test_method": test_method,
+            "n_results": len(records),
+            "results": records,
+        }
 
     @mcp.tool()
     def multi_trait_qtl_plot(gwas_dir, qtl_file, output_prefix, file_format='png'):

@@ -11,6 +11,7 @@ import os
 import subprocess
 import glob
 import shutil
+import tempfile
 from scipy import stats
 from scipy.stats import chi2
 import statsmodels.api as sm
@@ -42,6 +43,20 @@ def _run_shell_commands(cmds, num_threads, label):
 
     print(f"[info] running {len(cmds)} {label} jobs in parallel (max {n_parallel} concurrent)")
     return multi.parallel_run(multi.run_cmd, [(cmd,) for cmd in cmds], num_threads=n_parallel)
+
+
+def _gemma_workdir(output_dir, output_name, geno_prefix):
+    """Scratch directory for one GEMMA call, holding symlinked genotypes and the phenotype .fam.
+
+    Every call gets its own directory: jobs sharing an ``output_dir`` would otherwise write the
+    same ``<genotype>.link.fam``, so a concurrent job could run GEMMA on another job's phenotype
+    and its results would carry the wrong label. Returns (work_dir, bfile_prefix).
+    """
+    work = tempfile.mkdtemp(prefix=f".gemma_{output_name or 'gwas'}_", dir=output_dir)
+    prefix = os.path.join(work, os.path.basename(geno_prefix))
+    for ext in ('.bed', '.bim'):
+        os.symlink(os.path.abspath(geno_prefix + ext), prefix + ext)
+    return work, prefix
 
 
 def read_plink_prefix(geno_prefix):
@@ -160,9 +175,6 @@ def gwas_lm(phe, geno_prefix, output_name=None, output_dir=None, num_threads=Non
     output_dir = os.path.abspath(output_dir)
     os.makedirs(output_dir, exist_ok=True)
 
-    geno_name = os.path.basename(geno_prefix)
-    link_prefix = os.path.join(output_dir, f"{geno_name}.link")
-
     bed_file = geno_prefix + '.bed'
     bim_file = geno_prefix + '.bim'
     fam_file = geno_prefix + '.fam'
@@ -170,36 +182,29 @@ def gwas_lm(phe, geno_prefix, output_name=None, output_dir=None, num_threads=Non
     if not all(os.path.exists(f) for f in [bed_file, bim_file, fam_file]):
         return None
 
-    for ext in ['.bed', '.bim']:
-        link = link_prefix + ext
-        if os.path.exists(link):
-            os.remove(link)
-        os.symlink(os.path.abspath(geno_prefix + ext), link)
+    work, link_prefix = _gemma_workdir(output_dir, output_name, geno_prefix)
+    try:
+        prepare_gemma_fam(geno_prefix, phe, link_prefix + '.fam')
 
-    link_fam = link_prefix + '.fam'
-    prepare_gemma_fam(geno_prefix, phe, link_fam)
+        cmds = []
+        out_names = []
+        for i, pheno_name in enumerate(phe.columns):
+            pheno_name_safe = str(pheno_name).replace('/', '.').replace(' ', '_')
+            if output_name is None:
+                out_name = pheno_name_safe
+            else:
+                out_name = f"{output_name}_{pheno_name_safe}"
+            out_names.append(out_name)
+            cmds.append(f"{GEMMA_BIN} -bfile {link_prefix} -lm -n {i+1} -outdir {output_dir} -o {out_name}")
 
-    cmds = []
-    out_names = []
-    for i, pheno_name in enumerate(phe.columns):
-        pheno_name_safe = str(pheno_name).replace('/', '.').replace(' ', '_')
-        if output_name is None:
-            out_name = pheno_name_safe
-        else:
-            out_name = f"{output_name}_{pheno_name_safe}"
-        out_names.append(out_name)
-        cmds.append(f"{GEMMA_BIN} -bfile {link_prefix} -lm -n {i+1} -outdir {output_dir} -o {out_name}")
+        procs_results = _run_shell_commands(cmds, num_threads, "GWAS")
 
-    procs_results = _run_shell_commands(cmds, num_threads, "GWAS")
-
-    outputs = []
-    for i, out_name in enumerate(out_names):
-        if procs_results[i] == 0:
-            outputs.append(os.path.join(output_dir, f"{out_name}.assoc.txt"))
-
-    for ext in ['.bed', '.bim', '.fam']:
-        if os.path.exists(link_prefix + ext):
-            os.remove(link_prefix + ext)
+        outputs = []
+        for i, out_name in enumerate(out_names):
+            if procs_results[i] == 0:
+                outputs.append(os.path.join(output_dir, f"{out_name}.assoc.txt"))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
     return outputs
 
@@ -227,7 +232,6 @@ def gwas_lmm(phe, geno_prefix, output_name=None, output_dir=None, num_threads=No
     os.makedirs(output_dir, exist_ok=True)
 
     geno_name = os.path.basename(geno_prefix)
-    link_prefix = os.path.join(output_dir, f"{geno_name}.link")
 
     bed_file = geno_prefix + '.bed'
     bim_file = geno_prefix + '.bim'
@@ -236,51 +240,49 @@ def gwas_lmm(phe, geno_prefix, output_name=None, output_dir=None, num_threads=No
     if not all(os.path.exists(f) for f in [bed_file, bim_file, fam_file]):
         return None
 
-    for ext in ['.bed', '.bim']:
-        link = link_prefix + ext
-        if os.path.exists(link):
-            os.remove(link)
-        os.symlink(os.path.abspath(geno_prefix + ext), link)
+    work, link_prefix = _gemma_workdir(output_dir, output_name, geno_prefix)
+    try:
+        prepare_gemma_fam(geno_prefix, phe, link_prefix + '.fam')
+        cov_arg = ""
+        if cov is not None:
+            cov_file = link_prefix + '.covariates.txt'
+            prepare_gemma_covariates(geno_prefix, cov, cov_file)
+            cov_arg = f" -c {cov_file}"
 
-    link_fam = link_prefix + '.fam'
-    prepare_gemma_fam(geno_prefix, phe, link_fam)
-    cov_arg = ""
-    if cov is not None:
-        cov_file = link_prefix + '.covariates.txt'
-        prepare_gemma_covariates(geno_prefix, cov, cov_file)
-        cov_arg = f" -c {cov_file}"
-
-    if kinship_file is not None:
-        kinship_file = os.path.abspath(str(kinship_file))
-        if not os.path.isfile(kinship_file):
-            raise FileNotFoundError(f"kinship file not found: {kinship_file}")
-    else:
-        kinship_file = os.path.join(output_dir, f"{geno_name}.cXX.txt")
-    if not os.path.exists(kinship_file):
-        cmd_kinship = f"{GEMMA_BIN} -bfile {link_prefix} -gk 1 -outdir {output_dir} -o {geno_name}"
-        subprocess.run(cmd_kinship, shell=True, capture_output=True)
-
-    cmds = []
-    out_names = []
-    for i, pheno_name in enumerate(phe.columns):
-        pheno_name_safe = str(pheno_name).replace('/', '.').replace(' ', '_')
-        if output_name is None:
-            out_name = pheno_name_safe
+        if kinship_file is not None:
+            kinship_file = os.path.abspath(str(kinship_file))
+            if not os.path.isfile(kinship_file):
+                raise FileNotFoundError(f"kinship file not found: {kinship_file}")
         else:
-            out_name = f"{output_name}_{pheno_name_safe}"
-        out_names.append(out_name)
-        cmds.append(f"{GEMMA_BIN} -bfile {link_prefix} -k {kinship_file} -lmm -n {i+1}{cov_arg} -outdir {output_dir} -o {out_name}")
+            kinship_file = os.path.join(output_dir, f"{geno_name}.cXX.txt")
+        if not os.path.exists(kinship_file):
+            # Compute in this call's scratch, then publish atomically: concurrent jobs sharing
+            # output_dir must not write the same kinship file at the same time.
+            cmd_kinship = f"{GEMMA_BIN} -bfile {link_prefix} -gk 1 -outdir {work} -o {geno_name}.kinship"
+            subprocess.run(cmd_kinship, shell=True, capture_output=True)
+            produced = os.path.join(work, f"{geno_name}.kinship.cXX.txt")
+            if os.path.exists(produced) and not os.path.exists(kinship_file):
+                os.replace(produced, kinship_file)
 
-    procs_results = _run_shell_commands(cmds, num_threads, "GWAS")
+        cmds = []
+        out_names = []
+        for i, pheno_name in enumerate(phe.columns):
+            pheno_name_safe = str(pheno_name).replace('/', '.').replace(' ', '_')
+            if output_name is None:
+                out_name = pheno_name_safe
+            else:
+                out_name = f"{output_name}_{pheno_name_safe}"
+            out_names.append(out_name)
+            cmds.append(f"{GEMMA_BIN} -bfile {link_prefix} -k {kinship_file} -lmm -n {i+1}{cov_arg} -outdir {output_dir} -o {out_name}")
 
-    outputs = []
-    for i, out_name in enumerate(out_names):
-        if procs_results[i] == 0:
-            outputs.append(os.path.join(output_dir, f"{out_name}.assoc.txt"))
+        procs_results = _run_shell_commands(cmds, num_threads, "GWAS")
 
-    for ext in ['.bed', '.bim', '.fam', '.covariates.txt']:
-        if os.path.exists(link_prefix + ext):
-            os.remove(link_prefix + ext)
+        outputs = []
+        for i, out_name in enumerate(out_names):
+            if procs_results[i] == 0:
+                outputs.append(os.path.join(output_dir, f"{out_name}.assoc.txt"))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
     return outputs
 
