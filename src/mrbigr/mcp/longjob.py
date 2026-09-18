@@ -112,10 +112,43 @@ def _pid_running(pid) -> bool:
     return True
 
 
-def _read_job(job_file: Path) -> Optional[dict]:
+TRANSIENT_READ_RETRIES = 3
+TRANSIENT_READ_DELAY = 0.5
+
+
+def _retry_read(call, default=None):
+    """Retry a filesystem read: polling job files over /mnt or a network share can fail
+    transiently (OSError 61 "No data available" was seen while a worker was writing)."""
+    for attempt in range(TRANSIENT_READ_RETRIES):
+        try:
+            return call()
+        except OSError:
+            if attempt == TRANSIENT_READ_RETRIES - 1:
+                raise
+            time.sleep(TRANSIENT_READ_DELAY)
+    return default
+
+
+def _file_nonempty(path) -> bool:
+    def check():
+        p = Path(path)
+        return p.is_file() and p.stat().st_size > 0
     try:
-        return json.loads(job_file.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        return bool(_retry_read(check))
+    except OSError:
+        return False
+
+
+def _read_job(job_file: Path) -> Optional[dict]:
+    """The job dict, or None when there is no job file. A read error that survives the retries
+    propagates, so that callers can tell "no such job" from "could not read it"."""
+    try:
+        text = _retry_read(lambda: job_file.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    try:
+        return json.loads(text)
+    except (TypeError, json.JSONDecodeError):
         return None
 
 
@@ -144,8 +177,7 @@ def _completion_check(spec_or_job) -> bool:
     if not expected:
         return False
     for path in expected:
-        p = Path(path)
-        if not (p.is_file() and p.stat().st_size > 0):
+        if not _file_nonempty(path):
             return False
 
     mtype = (marker or {}).get("type", "file_nonempty")
@@ -363,7 +395,20 @@ def start_or_poll(spec: JobSpec) -> dict:
 
 
 def poll_job(job_file: str | Path) -> dict:
-    """Poll a job file directly (no JobSpec needed). Used by wait_for_job."""
+    """Poll a job file directly (no JobSpec needed). Used by wait_for_job.
+
+    A filesystem error that survives the retries is reported as ``status="unknown"`` with
+    ``transient=True`` instead of raising, so one bad read never fails the caller's tool call;
+    the wait helpers keep waiting on such a result.
+    """
+    try:
+        return _poll_job(job_file)
+    except OSError as exc:
+        return {"status": "unknown", "transient": True, "job_file": str(job_file),
+                "hint": "filesystem error while polling; poll again", "error": str(exc)}
+
+
+def _poll_job(job_file: str | Path) -> dict:
     job_file = Path(job_file)
     job = _read_job(job_file)
     if not job:
@@ -418,6 +463,11 @@ def poll_job(job_file: str | Path) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _is_final(result: dict) -> bool:
+    """A transient polling failure is not a final status — keep waiting."""
+    return result.get("status") in FINAL_JOB_STATUSES and not result.get("transient")
+
+
 def _capped_wait(max_wait_seconds) -> int:
     try:
         max_wait = int(max_wait_seconds)
@@ -434,7 +484,7 @@ def wait_for_job(job_file: str | Path, max_wait_seconds: int = WAIT_FOR_JOB_MAX_
     deadline = time.time() + _capped_wait(max_wait_seconds)
     while True:
         result = poll_job(job_file)
-        if result.get("status") in FINAL_JOB_STATUSES:
+        if _is_final(result):
             return result
         if time.time() >= deadline:
             return result
@@ -471,7 +521,7 @@ def wait_for_jobs(job_files, max_wait_seconds: int = WAIT_FOR_JOB_MAX_SECONDS,
     deadline = time.time() + _capped_wait(max_wait_seconds)
     while True:
         results = [poll_job(f) for f in files]
-        n_final = sum(r.get("status") in FINAL_JOB_STATUSES for r in results)
+        n_final = sum(_is_final(r) for r in results)
         if n_final == len(files) or (mode == "any" and n_final) or time.time() >= deadline:
             break
         time.sleep(5)

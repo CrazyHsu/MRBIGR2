@@ -317,3 +317,56 @@ def test_wait_for_jobs_unknown_and_bad_arguments() -> None:
         wait_for_jobs([], max_wait_seconds=1)
     with pytest.raises(ValueError):
         wait_for_jobs(["/nonexistent/a.json"], return_when="first")
+
+
+def test_transient_filesystem_error_does_not_fail_a_poll(tmp_path: Path, monkeypatch) -> None:
+    """A read error while a worker writes (seen as OSError 61 on /mnt/e) must not raise."""
+    spec = _shell_spec(tmp_path, kind="fake_transient", sleep_s=1, marker_kind="file_nonempty")
+    job_file = start_or_poll(spec)["job_file"]
+
+    def boom(*args, **kwargs):
+        raise OSError(61, "No data available")
+
+    monkeypatch.setattr(longjob.Path, "read_text", boom)
+    monkeypatch.setattr(longjob, "TRANSIENT_READ_DELAY", 0.01)
+    result = poll_job(job_file)
+    assert result["status"] == "unknown" and result["transient"] is True
+
+    monkeypatch.undo()
+    assert wait_for_job(job_file, max_wait_seconds=20)["status"] == "completed"
+
+
+def test_read_job_retries_before_giving_up(tmp_path: Path, monkeypatch) -> None:
+    job_file = tmp_path / "job.json"
+    job_file.write_text(json.dumps({"kind": "x", "status": "running"}), encoding="utf-8")
+    calls = {"n": 0}
+    real_read = longjob.Path.read_text
+
+    def flaky(self, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError(61, "No data available")
+        return real_read(self, *args, **kwargs)
+
+    monkeypatch.setattr(longjob.Path, "read_text", flaky)
+    monkeypatch.setattr(longjob, "TRANSIENT_READ_DELAY", 0.01)
+    assert longjob._read_job(job_file)["kind"] == "x"
+    assert calls["n"] == 2
+
+
+def test_wait_for_jobs_keeps_waiting_on_a_transient_error(tmp_path: Path, monkeypatch) -> None:
+    spec = _shell_spec(tmp_path, kind="fake_transient_multi", sleep_s=2, marker_kind="file_nonempty")
+    job_file = start_or_poll(spec)["job_file"]
+    seen = {"polls": 0}
+    real_poll = longjob._poll_job
+
+    def flaky_poll(path):
+        seen["polls"] += 1
+        if seen["polls"] == 1:
+            raise OSError(61, "No data available")
+        return real_poll(path)
+
+    monkeypatch.setattr(longjob, "_poll_job", flaky_poll)
+    result = wait_for_jobs([job_file], max_wait_seconds=30)
+    assert result["status"] == "all_finished"
+    assert seen["polls"] >= 2
