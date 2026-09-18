@@ -55,6 +55,16 @@ locus or pathway.
 ## 4. Gold standard (withheld; `gold/gold_standard.json`, sha256 in `task_card.json`)
 
 - Primary target: Zm00001d028854.
+  **[OPEN — to be fixed before the freeze]** The p1 locus is a tandem array of near-identical
+  R2R3-MYB models. In B73 RefGen_v4 the interval holds two transcription-factor models,
+  Zm00001d028842 (214 bp from the lead SNP; GO flavonoid biosynthetic process; called "p1,
+  Pericarp color1" by Chatham & Juvik 2021 and "P2" by Gramene) and Zm00001d028854 (165 kb away;
+  the gene used as P1 by MRBIGR v1; no occurrence in the Europe PMC full-text index). Ensembl's
+  current B73 v5 annotation names four models in this array p1, one P and one P2. The blinded
+  pilot run of 2026-09-17 ranked Zm00001d028842 first and did not list Zm00001d028854.
+  The authors decide whether the target is the tandem pair {Zm00001d028842, Zm00001d028854}
+  (recommended; hits reported per model), Zm00001d028854 alone, or Zm00001d028842 alone.
+  Evidence: `_admin/data_checks/p1_p2_gene_identity/NOTES.md`.
 - Graded relevance (0–3) for every gene in the union of intervals defined by the formal runs,
   assigned by two experts who have not seen agent reports, before reports are opened for scoring;
   weighted κ reported; disagreements resolved by discussion, both grades kept.
