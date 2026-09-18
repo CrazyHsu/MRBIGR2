@@ -62,7 +62,7 @@
     },
     {
       "name": "gold/gold_standard.json",
-      "sha256": "694f458f8f97b387f814a5ae9a7ce3b20914493d8c1aef2180a94ab9fe212c5f",
+      "sha256": "c1aedafd981c1194a860ad166e761f272a42e91afd62d6cc9a1aa4948e2c6a24",
       "visibility": "withheld",
       "description": "withheld gold standard"
     }
@@ -103,7 +103,7 @@
   },
   "gold_standard": {
     "file": "gold/gold_standard.json",
-    "sha256": "694f458f8f97b387f814a5ae9a7ce3b20914493d8c1aef2180a94ab9fe212c5f",
+    "sha256": "c1aedafd981c1194a860ad166e761f272a42e91afd62d6cc9a1aa4948e2c6a24",
     "construction": "primary target Zm00001d028854 (p1); graded relevance of other interval genes assigned by two experts blind to outputs",
     "adjudication": "independent grading, weighted kappa, discussion, both grades kept",
     "acceptable_equivalences": "gene identifiers only (symbols without Zm00001d IDs are not counted)"

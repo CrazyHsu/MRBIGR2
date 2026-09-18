@@ -104,3 +104,41 @@ def test_non_adaptive_loop_fails_l3():
     assert profile["L3"]["status"] == "failed"
     assert any("counterfactual" in r for r in profile["L3"]["reasons"])
     assert profile["L4"]["status"] == "failed"
+
+
+def test_target_hit_at_k_accepts_any_member_of_a_tandem_pair():
+    targets = {"Zm00001d028842", "Zm00001d028854"}
+    ranked = ["Zm00001d028842", "Zm00001d028838", "Zm00001d028515"]
+
+    top1 = metrics.target_hit_at_k(ranked, targets, 1)
+    assert top1["hit"] is True and top1["hit_probability"] == 1.0
+    assert top1["gene"] == "Zm00001d028842" and top1["rank_first"] == 1
+
+    missing = metrics.target_hit_at_k(["a", "b", "c"], targets, 5)
+    assert missing["hit"] is False and missing["gene"] is None and missing["hit_probability"] == 0.0
+
+    later = metrics.target_hit_at_k(["a", "b", "Zm00001d028854"], targets, 2)
+    assert later["hit"] is False and later["rank_first"] == 3
+    assert metrics.target_hit_at_k(["a", "b", "Zm00001d028854"], targets, 3)["hit"] is True
+
+
+def test_target_hit_at_k_uses_the_tie_rule():
+    ranked = ["a", "Zm00001d028854", "b", "c"]
+    scores = [1.0, 1.0, 1.0, 0.5]           # positions 1-3 are one tie group
+    result = metrics.target_hit_at_k(ranked, {"Zm00001d028854"}, 1, scores)
+    assert result["hit"] is False            # not guaranteed inside the top 1
+    assert result["rank_first"] == 1 and result["rank_last"] == 3
+    assert result["hit_probability"] == pytest.approx(1 / 3)
+
+    both = metrics.target_hit_at_k(ranked, {"Zm00001d028854", "a"}, 1, scores)
+    assert both["hit_probability"] == pytest.approx(2 / 3)
+    assert metrics.target_hit_at_k(ranked, {"Zm00001d028854"}, 3, scores)["hit"] is True
+
+
+def test_target_hit_at_k_rejects_bad_arguments():
+    with pytest.raises(ValueError):
+        metrics.target_hit_at_k(["a"], set(), 1)
+    with pytest.raises(ValueError):
+        metrics.target_hit_at_k(["a", "b"], {"a"}, 0)
+    with pytest.raises(ValueError):
+        metrics.target_hit_at_k(["a", "a"], {"a"}, 1)

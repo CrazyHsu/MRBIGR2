@@ -99,6 +99,41 @@ def ndcg_at_k(relevance: Mapping[Hashable, float], ranked: Sequence[Hashable], k
     return dcg_at_k(relevance, ranked, k, scores) / idcg
 
 
+def target_hit_at_k(ranked: Sequence[Hashable], targets: Iterable[Hashable], k: int,
+                    scores: Sequence[float] | None = None) -> dict:
+    """Did the ranked list place a member of the target set in the top k?
+
+    A target is a set because a locus can carry tandem duplicates or paralogues that the
+    annotation does not resolve (SPEC.md section 5); any member counts as a hit, and the member
+    hit is reported. ``hit`` is True only when a target is guaranteed within the top k, that is
+    when its tie group ends at or before k. ``hit_probability`` is the chance that at least one
+    target falls in the top k when the order inside a tie group is uninformative: a group of
+    size n holding t targets and contributing ``inside`` of the top-k positions leaves no target
+    among them with probability C(n - t, inside) / C(n, inside), and groups are independent.
+    Without ``scores`` every item is its own group, so the probability is 0 or 1.
+    """
+    _check_unique(ranked)
+    gold = set(targets)
+    if not gold:
+        raise ValueError("targets is empty")
+    if k < 1:
+        raise ValueError("k must be >= 1")
+    best = {"hit": False, "hit_probability": 0.0, "rank_first": None, "rank_last": None, "gene": None}
+    no_hit = 1.0
+    for group, first, last in _tie_groups(ranked, scores):
+        found = [item for item in group if item in gold]
+        if not found:
+            continue
+        if best["gene"] is None:
+            best.update(gene=found[0], rank_first=first, rank_last=last, hit=bool(last <= k))
+        inside = max(0, min(last, k) - first + 1)
+        if inside:
+            n, t = len(group), len(found)
+            no_hit *= (math.comb(n - t, inside) / math.comb(n, inside)) if n - t >= inside else 0.0
+    best["hit_probability"] = 1.0 - no_hit
+    return best
+
+
 def average_precision(ranked: Sequence[Hashable], relevant: Iterable[Hashable]) -> float:
     """AP = (1/|G|) * sum over relevant items found at rank r of Precision@r.
 

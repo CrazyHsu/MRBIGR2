@@ -79,6 +79,15 @@ experts who do not see system outputs; each expert grades independently, agreeme
 Acceptable biological equivalences (e.g. SNPs in strong LD, gene models merged across annotation
 versions) are declared before scoring.
 
+A target is a **set of gene models** whenever the locus carries tandem duplicates, a
+presence/absence-variable gene family or paralogues that the reference annotation does not
+resolve — a common situation in plant genomes and a frequent source of apparent disagreement
+between a system's answer and a published gene identifier. The set, and the annotation versions
+it was derived from, are declared before scoring; a hit is any member, and the member hit is
+reported. The P1 task is an example: in B73 RefGen_v4 the p1 locus holds two R2R3-MYB models
+(Zm00001d028842, Zm00001d028854), and current annotations differ over which one carries the
+classical p1 name.
+
 ## 6. Baselines
 
 Every task declares which apply: expert manual analysis (with logged person-time), fixed workflow

@@ -44,35 +44,35 @@ locus or pathway.
 - Long-running MRBIGR2 jobs: one `wait_for_job`/`wait_for_jobs` call blocks for at most 900 s
   (`MRBIGR_WAIT_MAX_SECONDS`; Claude Code `MCP_TOOL_TIMEOUT` 1,200,000 ms).
 - Usage limits: runs use the investigators' Claude subscription and start one at a time in a night
-  window (02:00–05:00, Asia/Shanghai). If a turn ends on the provider's usage limit, the harness
-  waits for the reset and resumes the same session with the fixed message
+  window (starting between 00:00 and 08:00, Asia/Shanghai). If a turn ends on the provider's usage
+  limit, the harness waits for the reset and resumes the same session with the fixed message
   `harness/prompts/continue_after_limit.md` (at most 6 times per turn); if the reset falls after
-  08:00 the run is paused and resumed the next night in the same way. Every interruption and
+  10:00 the run is paused and resumed the next night in the same way. Every interruption and
   continuation is recorded in `turns.jsonl` and reported.
 - Budget: 24 h of active wall clock per run (waits for a usage-limit reset excluded); a run exceeding
   it is stopped and counted as a failure.
 
 ## 4. Gold standard (withheld; `gold/gold_standard.json`, sha256 in `task_card.json`)
 
-- Primary target: Zm00001d028854.
-  **[OPEN — to be fixed before the freeze]** The p1 locus is a tandem array of near-identical
-  R2R3-MYB models. In B73 RefGen_v4 the interval holds two transcription-factor models,
-  Zm00001d028842 (214 bp from the lead SNP; GO flavonoid biosynthetic process; called "p1,
-  Pericarp color1" by Chatham & Juvik 2021 and "P2" by Gramene) and Zm00001d028854 (165 kb away;
-  the gene used as P1 by MRBIGR v1; no occurrence in the Europe PMC full-text index). Ensembl's
-  current B73 v5 annotation names four models in this array p1, one P and one P2. The blinded
-  pilot run of 2026-09-17 ranked Zm00001d028842 first and did not list Zm00001d028854.
-  The authors decide whether the target is the tandem pair {Zm00001d028842, Zm00001d028854}
-  (recommended; hits reported per model), Zm00001d028854 alone, or Zm00001d028842 alone.
-  Evidence: `_admin/data_checks/p1_p2_gene_identity/NOTES.md`.
+- Primary target (decided by the authors on 2026-09-18): the **tandem pair
+  {Zm00001d028842, Zm00001d028854}** at the p1 locus. Any member counts as a hit and the member
+  hit is reported (`metrics.target_hit_at_k`). The p1 locus is a tandem array of near-identical
+  R2R3-MYB models and annotations disagree over which model carries the classical p1 name:
+  Zm00001d028842 lies 214 bp from the lead SNP, carries the flavonoid biosynthetic process
+  annotation and is called "p1, Pericarp color1" by Chatham & Juvik 2021 and "P2" by Gramene;
+  Zm00001d028854, 165 kb away, is the model analysed as P1 by MRBIGR v1 and has no occurrence in
+  the Europe PMC full-text index; Ensembl's B73 v5 annotation names four models of this array p1.
+  These are the only two transcription-factor models among the 19 genes in 48.2–48.7 Mb.
+  Rejected alternatives and evidence: `_admin/data_checks/p1_p2_gene_identity/NOTES.md`.
 - Graded relevance (0–3) for every gene in the union of intervals defined by the formal runs,
   assigned by two experts who have not seen agent reports, before reports are opened for scoring;
   weighted κ reported; disagreements resolved by discussion, both grades kept.
 
 ## 5. Endpoints
 
-Primary (per arm): proportion of formal runs whose final ranked list has Zm00001d028854 at rank 1,
-and within the top 5; Clopper–Pearson 95% CI.
+Primary (per arm): proportion of formal runs whose final ranked list has a member of the target
+pair {Zm00001d028842, Zm00001d028854} at rank 1, and within the top 5; Clopper–Pearson 95% CI.
+Which member was hit is reported alongside, per run.
 
 Secondary:
 1. NDCG@10 with the graded relevance (median and range per arm).
