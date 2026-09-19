@@ -1,10 +1,13 @@
 # Pre-registration: P1 blinded pilot (PlantAgentBench v0.1)
 
-**Status: DRAFT.** This protocol is frozen by a tagged commit (`prereg-p1-blinded-v1`) after the
-pilot runs and before any formal run. Pilot runs (one per arm) test the harness, time and cost;
-they are reported separately and never counted. Changes after the freeze go to `DEVIATIONS.md`
-with date and reason. Pilot history and harness changes before the freeze are logged in the run
-harness (`P1_rerun/harness/CHANGELOG.md`, archived with the evidence package).
+**Status: FROZEN on 2026-09-19** by the tagged commit `prereg-p1-blinded-v1`, after one pilot run
+per arm and before any formal run. `FROZEN_ENVIRONMENT.json` lists what must stay fixed during the
+formal runs (model, Claude Code version, MRBIGR2 commit, harness and prompt hashes, input manifests,
+gold-standard hash, settings, run order); every run's `run_meta.json` records the same hashes.
+Pilot runs test the harness, time and cost; they are reported separately and never counted.
+Changes after the freeze go to `DEVIATIONS.md` with date and reason. Pilot history and harness
+changes before the freeze are logged in the run harness (`P1_rerun/harness/CHANGELOG.md`, archived
+with the evidence package).
 
 ## 1. Question
 
@@ -36,9 +39,12 @@ locus or pathway.
 
 ## 3. Fixed elements (recorded per run in `run_meta.json`)
 
-- Model `claude-opus-5`; Claude Code 2.1.257 in headless mode; tools: MRBIGR2 MCP tools, Read, Glob,
-  Grep, Write, Edit, WebSearch, WebFetch, Skill; `--restricted`, `--strict-mcp-config`,
-  `--permission-mode dontAsk`; fresh session per run; runs executed sequentially.
+- Model `claude-opus-5`; Claude Code 2.1.257 in headless mode with automatic updates disabled;
+  tools: MRBIGR2 MCP tools, Read, Glob, Grep, Write, Edit, WebSearch, WebFetch, Skill;
+  `--restricted`, `--strict-mcp-config`, `--permission-mode dontAsk`; fresh session per run; runs
+  executed sequentially in the order fixed in `FROZEN_ENVIRONMENT.json` (positive-control repeats
+  early; the two blinded arms alternate which runs first within each pair; negative controls spread
+  through the series).
 - MRBIGR2 commit and dirty flag; project skills (sha256); prompt sha256; input manifest sha256.
 - Provenance: every MCP tool call, file fingerprint and recorded decision; RO-Crate export; transcript.
 - Long-running MRBIGR2 jobs: one `wait_for_job`/`wait_for_jobs` call blocks for at most 900 s

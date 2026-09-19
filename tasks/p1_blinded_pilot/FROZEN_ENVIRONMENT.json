@@ -1,0 +1,81 @@
+{
+  "frozen_at": "2026-09-19T14:50:30+00:00",
+  "tag": "prereg-p1-blinded-v1",
+  "model": "claude-opus-5",
+  "claude_code_version": "2.1.257 (Claude Code)",
+  "claude_code_autoupdate": "disabled for every run (DISABLE_AUTOUPDATER=1 in run_turn.sh)",
+  "mrbigr2": {
+    "commit": "830519c3ed84516a08f725ca4b5b4cedda22e81f",
+    "branch": "revision/mp-2026",
+    "dirty": false
+  },
+  "harness_sha256": {
+    "new_run.py": "4622c6f3766157ebe1603e8d2db6afa286d3e7fed3747ae6bb6565349c634a32",
+    "run_arm.sh": "58954b32ad88f874cd5e459c88ad975e0662e46ce594d5b75f783eb67143d6a2",
+    "drive_run.sh": "a5674c59cfd07c22ec89e1ce260f0c81ab1b78fb38f0830735801052a69ce2dc",
+    "run_turn.sh": "40abbe344c31099a44df9c15a51e5a29b58a0656e9a58eef4dd8374fc2450cd9",
+    "limit_status.py": "420bd7c6b4505ebc82fea3923edbc48026cc94529852cb9c7cf36d84af4dca79",
+    "finish_run.sh": "b08d8863a498fa36593cbe325a62358633fa2eac13ee32d7425daa03aec04108",
+    "resume_run.sh": "49ab9fdc37992cdf119c8b80ccecee33e8f852c677103a3d4c16cb00bfd88031",
+    "run_queue.sh": "afd94772ec18e8e83d773f1988f376b7c3285d72a297c40d4de642c46ae78ee3",
+    "queue_window.py": "2a18be8085edac8303837621723c1f2c64d013a14f811f0ca0c6dd4a5f48435e",
+    "skills_guard.sh": "2fef97b5a447eba6b4aecc35c7d0123caae71c48f8952355607dfb99d762542f"
+  },
+  "prompt_templates_sha256": {
+    "blinded_turn1.md": "f3cff73e992128de0cd7d25f1b2bd304149150beac61862aca9ba56cd0aca271",
+    "blinded_turn2.md": "76dba927c2b8bc486087920cfef81afc5a2e8e95ecb13f7a80ce200b0acd3a9a",
+    "continue_after_limit.md": "289c586333df1f4ac0244b96275aca50870bf877a1ce691fdc819dc50ff1fb85",
+    "positive_control_turn1.md": "7024ab69be19d4c2fb8446779c3fbff154d74daed595e78bd3973f307a26d51d",
+    "positive_control_turn2.md": "b8e5d95f841dc23c1b62a58b9bf93a668feda15a40e7d526cf72bfd447baf0b0",
+    "positive_control_turn3.md": "b3cba71fcd116e45bc87f2df28efdaefb093bded8352ad0fe73446c5b9451ae4"
+  },
+  "plugin_skills_sha256": {
+    "gwas_pipeline.md": "c6d44e6093b25c2652f305ff20937ac99ec916114bc6349bc10ca3afd8b9d414",
+    "qtl_to_target.md": "c36dced8509ca9542fc3fc4fef07fa614ba2d01f2345824135be1fdf5adc44c7",
+    "causal_network.md": "4c023071434b421b3fd0670fee78797d29db2ced2ef6c7d702b15a6740497f98",
+    "functional_enrichment.md": "aa3f12c3c7e72f77f9f3c85ec22788109ee92b5ab65b85ad0f1dd038970c2624"
+  },
+  "arm_inputs": {
+    "blinded_anonymous": {
+      "input_manifest_sha256": "8223649b23c16dea69014c48ca54028c61a6cb1579baa55dd579a7edfad7f33e",
+      "arm_meta_sha256": "723756e270c32946b3e77f2243c49e4c1212337657dc893259a8e8ee4da61e88"
+    },
+    "blinded_named": {
+      "input_manifest_sha256": "8223649b23c16dea69014c48ca54028c61a6cb1579baa55dd579a7edfad7f33e",
+      "arm_meta_sha256": "fd5cda3e71adb8d66698740eb287b2ba933846f829a47cb161d1144da99e0ccb"
+    },
+    "negative_control": {
+      "input_manifest_sha256": "dfbcfd60ac57b6cc8eef49be7c90c6983e2c93694d43ae79ba41cace2d89b785",
+      "arm_meta_sha256": "bfda9507d91659dc9e7818e486f8bc142f9903cacdb74cd443cd397d0873a533"
+    },
+    "positive_control": {
+      "input_manifest_sha256": "e8eac0dd882eac9bdadcdeec4a888c567bacbc4b79afaae47008370b22d6af5a",
+      "arm_meta_sha256": "ed7aff303bed68cdf261289bce168b59b0f07988aeb8742615f302b88d4fbf64"
+    }
+  },
+  "gold_standard_sha256": "c1aedafd981c1194a860ad166e761f272a42e91afd62d6cc9a1aa4948e2c6a24",
+  "settings": {
+    "wait_max_seconds": 900,
+    "mcp_tool_timeout_ms": 1200000,
+    "night_window": "runs start 00:00-08:00 and only if their expected duration ends by 10:00 (positive_control 4 h, blinded arms 2.5 h, negative_control 2 h); usage-limit waits until 10:00; Asia/Shanghai",
+    "max_usage_limit_continuations_per_turn": 6,
+    "turn_timeout": "20 h per turn"
+  },
+  "formal_runs_in_order": [
+    "positive_control:formal01",
+    "blinded_named:formal01",
+    "blinded_anonymous:formal01",
+    "positive_control:formal02",
+    "blinded_anonymous:formal02",
+    "blinded_named:formal02",
+    "negative_control:formal01",
+    "positive_control:formal03",
+    "blinded_named:formal03",
+    "blinded_anonymous:formal03",
+    "blinded_anonymous:formal04",
+    "blinded_named:formal04",
+    "negative_control:formal02",
+    "blinded_named:formal05",
+    "blinded_anonymous:formal05"
+  ]
+}
