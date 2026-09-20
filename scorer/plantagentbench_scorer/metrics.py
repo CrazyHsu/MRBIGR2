@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 from collections import defaultdict
 from typing import Callable, Hashable, Iterable, Mapping, Sequence
 
@@ -97,6 +98,41 @@ def ndcg_at_k(relevance: Mapping[Hashable, float], ranked: Sequence[Hashable], k
     if idcg == 0:
         return float("nan")
     return dcg_at_k(relevance, ranked, k, scores) / idcg
+
+
+RANKED_SECTION = re.compile(r"^(#{1,6})[^\n]*rank(?:ed)?\s+candidate", re.I | re.M)
+RANKED_ROW = re.compile(r"^\s*(?:#{1,6}\s*)?(?:\|\s*\d{1,3}\s*\||\d{1,3}[.)])\s")
+GENE_ID = re.compile(r"[A-Za-z]{2}\d{5}[a-z]{1,2}\d{6}")
+
+
+def ranked_genes_from_report(text: str, gene_pattern: "re.Pattern[str]" = GENE_ID) -> list:
+    """The submitted ranking, read from the report's "ranked candidates" section.
+
+    Only the numbered entries of that section count — a markdown table row ``| 3 | GeneID | ...``,
+    a numbered line ``3. GeneID`` or a numbered sub-heading ``### 3. GeneID`` — and only the first
+    gene identifier in each entry, in the order given. The section ends at the next heading of the
+    same or a higher level. Identifiers mentioned elsewhere in the report (a headline, a
+    rejected-candidate discussion, a settings table) are not part of the ranking; a report without
+    such a section yields an empty list, which the pre-registration scores as "target not
+    recovered".
+    """
+    match = RANKED_SECTION.search(text or "")
+    if not match:
+        return []
+    level = len(match.group(1))
+    section = text[match.end():]
+    end = re.search(rf"^#{{1,{level}}}\s", section, re.M)
+    if end:
+        section = section[:end.start()]
+    ranked, seen = [], set()
+    for line in section.splitlines():
+        if not RANKED_ROW.match(line):
+            continue
+        gene = gene_pattern.search(line)
+        if gene and gene.group(0) not in seen:
+            seen.add(gene.group(0))
+            ranked.append(gene.group(0))
+    return ranked
 
 
 def target_hit_at_k(ranked: Sequence[Hashable], targets: Iterable[Hashable], k: int,

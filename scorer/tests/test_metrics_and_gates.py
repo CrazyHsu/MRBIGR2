@@ -142,3 +142,66 @@ def test_target_hit_at_k_rejects_bad_arguments():
         metrics.target_hit_at_k(["a", "b"], {"a"}, 0)
     with pytest.raises(ValueError):
         metrics.target_hit_at_k(["a", "a"], {"a"}, 1)
+
+
+RANKED_REPORT = """# trait_A candidate report
+
+## 1. Headline
+
+No gene is high confidence. Zm00001d028835, Zm00001d028837 and Zm00001d028838 have strong
+cis-eQTLs but colocalisation rejects them. The gene closest to the lead SNP is Zm00001d028842.
+
+## 2. Settings used
+
+| Item | Value |
+|---|---|
+| 1 | not a ranking row |
+
+## 3. Ranked candidates (10 genes)
+
+| # | Gene | Position | Notes |
+|---|---|---|---|
+| 1 | **Zm00001d028842** | chr1:48,424,617-48,430,126 | 214 bp from the lead SNP |
+| 2 | Zm00001d028515 | chr1:37,916,605-37,927,253 | other locus |
+| 3 | Zm00001d028841 | chr1:48,337,931-48,338,995 | in LD with Zm00001d028842 |
+
+## 4. Limitations
+
+Zm00001d028854 was not evaluated.
+"""
+
+
+def test_ranked_genes_from_report_reads_only_the_ranking_section():
+    ranked = metrics.ranked_genes_from_report(RANKED_REPORT)
+    assert ranked == ["Zm00001d028842", "Zm00001d028515", "Zm00001d028841"]
+    hit = metrics.target_hit_at_k(ranked, {"Zm00001d028842", "Zm00001d028854"}, 1)
+    assert hit["hit"] is True and hit["gene"] == "Zm00001d028842"
+
+
+def test_ranked_genes_from_report_handles_numbered_lines_and_missing_section():
+    numbered = """## Ranked candidates
+
+1. Zm00001d028842 - closest to the lead SNP
+2) Zm00001d028515 - secondary locus
+"""
+    assert metrics.ranked_genes_from_report(numbered) == ["Zm00001d028842", "Zm00001d028515"]
+    assert metrics.ranked_genes_from_report("## Summary\n\nZm00001d028842 looks best.\n") == []
+    assert metrics.ranked_genes_from_report("") == []
+
+
+def test_ranked_genes_from_report_reads_numbered_sub_headings():
+    report = """# Report
+
+## 3. Ranked candidates (<= 10)
+
+### 1. Zm00001d028842 - confidence: HIGH
+Rank 1 by both criteria; 214 bp from the lead SNP.
+
+### 2. Zm00001d028838 - confidence: MEDIUM
+Strongest cis-eQTL but colocalisation rejects it.
+
+## 4. Limitations
+
+Zm00001d028854 was not listed.
+"""
+    assert metrics.ranked_genes_from_report(report) == ["Zm00001d028842", "Zm00001d028838"]
