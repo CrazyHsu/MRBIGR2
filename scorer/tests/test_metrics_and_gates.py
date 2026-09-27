@@ -205,3 +205,28 @@ Strongest cis-eQTL but colocalisation rejects it.
 Zm00001d028854 was not listed.
 """
     assert metrics.ranked_genes_from_report(report) == ["Zm00001d028842", "Zm00001d028838"]
+
+
+def test_collapse_loci_scores_a_tandem_array_once():
+    rel = {"a1": 3, "a2": 3, "a3": 2, "x": 1}
+    loci = {"array": ["a1", "a2", "a3"]}
+    # One copy named: gene-model NDCG is penalised for the copies not listed; per locus it is not.
+    per_model = metrics.ndcg_at_k(rel, ["a1", "y", "x"], 3)
+    idcg_model = 7 + 7 / math.log2(3) + 3 / math.log2(4)
+    assert math.isclose(per_model, (7 + 1 / math.log2(4)) / idcg_model)
+    c_rel, c_ranked, c_scores = metrics.collapse_loci(rel, ["a1", "y", "x"], loci)
+    assert c_rel == {"x": 1, "array": 3} and c_ranked == ["array", "y", "x"] and c_scores is None
+    assert math.isclose(metrics.ndcg_at_k(c_rel, c_ranked, 3), (7 + 1 / math.log2(4)) / (7 + 1 / math.log2(3)))
+    # Several copies named earn the locus once, and later copies leave the list with their scores.
+    c_rel, c_ranked, c_scores = metrics.collapse_loci(rel, ["a2", "a1", "x"], loci, scores=[9.0, 8.0, 7.0])
+    assert c_ranked == ["array", "x"] and c_scores == [9.0, 7.0]
+    assert math.isclose(metrics.ndcg_at_k(c_rel, c_ranked, 3), 1.0)
+
+
+def test_collapse_loci_rejects_ambiguous_declarations():
+    with pytest.raises(ValueError):
+        metrics.collapse_loci({"a": 1}, ["a"], {"L1": ["a"], "L2": ["a"]})
+    with pytest.raises(ValueError):
+        metrics.collapse_loci({"L": 1, "a": 2}, ["a"], {"L": ["a"]})
+    with pytest.raises(ValueError):
+        metrics.collapse_loci({"a": 1}, ["a", "b"], {"L": ["a"]}, scores=[1.0])

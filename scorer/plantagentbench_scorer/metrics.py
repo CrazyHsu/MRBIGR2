@@ -100,6 +100,45 @@ def ndcg_at_k(relevance: Mapping[Hashable, float], ranked: Sequence[Hashable], k
     return dcg_at_k(relevance, ranked, k, scores) / idcg
 
 
+def collapse_loci(relevance: Mapping[Hashable, float], ranked: Sequence[Hashable],
+                  loci: Mapping[Hashable, Iterable[Hashable]],
+                  scores: Sequence[float] | None = None) -> tuple:
+    """Score each declared locus once when the annotation splits it into several gene models.
+
+    ``loci`` maps a locus name to its member gene models: a tandem array, or paralogues that the
+    annotation does not resolve (SPEC.md section 5). Each locus becomes one judged item graded at
+    the highest grade of any member. In ``ranked``, the first-ranked member takes the locus's
+    place and later members are dropped, together with their scores. A system is therefore neither
+    penalised for naming one copy nor rewarded for naming several. Returns
+    ``(relevance, ranked, scores)`` ready for ``ndcg_at_k``; ``scores`` stays None when not given.
+    """
+    _check_unique(ranked)
+    if scores is not None and len(scores) != len(ranked):
+        raise ValueError("scores must align with ranked items")
+    member_of = {}
+    for name, members in loci.items():
+        for member in members:
+            if member in member_of:
+                raise ValueError(f"{member} is declared in more than one locus")
+            member_of[member] = name
+    clash = set(loci) & ((set(relevance) | set(ranked)) - set(member_of))
+    if clash:
+        raise ValueError(f"locus names clash with item identifiers: {sorted(map(str, clash))}")
+    collapsed = {item: g for item, g in relevance.items() if item not in member_of}
+    for name, members in loci.items():
+        collapsed[name] = max((relevance.get(m, 0.0) for m in members), default=0.0)
+    new_ranked, new_scores, seen = [], [], set()
+    for i, item in enumerate(ranked):
+        item = member_of.get(item, item)
+        if item in seen:
+            continue
+        seen.add(item)
+        new_ranked.append(item)
+        if scores is not None:
+            new_scores.append(scores[i])
+    return collapsed, new_ranked, (new_scores if scores is not None else None)
+
+
 RANKED_SECTION = re.compile(r"^(#{1,6})[^\n]*rank(?:ed)?\s+candidate", re.I | re.M)
 RANKED_ROW = re.compile(r"^\s*(?:#{1,6}\s*)?(?:\|\s*\d{1,3}\s*\||\d{1,3}[.)])\s")
 GENE_ID = re.compile(r"[A-Za-z]{2}\d{5}[a-z]{1,2}\d{6}")

@@ -84,9 +84,17 @@ presence/absence-variable gene family or paralogues that the reference annotatio
 resolve — a common situation in plant genomes and a frequent source of apparent disagreement
 between a system's answer and a published gene identifier. The set, and the annotation versions
 it was derived from, are declared before scoring; a hit is any member, and the member hit is
-reported. The P1 task is an example: in B73 RefGen_v4 the p1 locus holds two R2R3-MYB models
-(Zm00001d028842, Zm00001d028854), and current annotations differ over which one carries the
-classical p1 name.
+reported. The P1 task is an example. In B73 the p1 locus is a head-to-tail array of eleven nearly
+identical repeats (Goettel and Messing, 2009). RefGen_v4 annotates it as two full-length R2R3-MYB
+models (Zm00001d028842, Zm00001d028854) and three truncated ones (Zm00001d028845, Zm00001d028849,
+Zm00001d028850), and current annotations differ over which model carries the classical p1 name.
+
+The same sets define **graded relevance per locus**. For NDCG and AP, each declared set counts as
+one judged item graded at its members' highest grade. In a ranked list, the first-ranked member
+takes the locus's place and later members are dropped. A system is thus neither penalised for
+naming one copy of an array nor rewarded for naming several (`metrics.collapse_loci`). Scoring per
+gene model instead is reported only as a sensitivity analysis. In the P1 pilot, gene-model NDCG@10
+was 0.32 even when the target ranked first, because the ideal list held all five copies.
 
 ## 6. Baselines
 
