@@ -88,6 +88,9 @@ reported. The P1 task is an example. In B73 the p1 locus is a head-to-tail array
 identical repeats (Goettel and Messing, 2009). RefGen_v4 annotates it as two full-length R2R3-MYB
 models (Zm00001d028842, Zm00001d028854) and three truncated ones (Zm00001d028845, Zm00001d028849,
 Zm00001d028850), and current annotations differ over which model carries the classical p1 name.
+In the P1 pilot, ranking by position pointed to the paralogue that is closest to the lead SNP,
+while expression evidence pointed to the copy analysed in the published study; a task's gold
+standard should record which member the supporting evidence favours.
 
 The same sets define **graded relevance per locus**. For NDCG and AP, each declared set counts as
 one judged item graded at its members' highest grade. In a ranked list, the first-ranked member
