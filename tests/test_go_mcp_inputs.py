@@ -73,6 +73,21 @@ def test_gene_list_file_paths_are_read_not_split_into_characters(tmp_path: Path)
     assert go._coerce_gene_list("g1, g2;g3") == ["g1", "g2", "g3"]
 
 
+def test_gene_file_header_row_is_not_a_gene(tmp_path: Path) -> None:
+    """A GEMMA-style effects table ('trait' column) and an unknown header must not add the header as a gene."""
+    from mrbigr.core import go
+
+    effects = tmp_path / "outcomes.effects.csv"
+    effects.write_text("trait,chr,rs,ps,beta,p_wald\n"
+                       "Zm00001d000001,1,s1,10,0.1,0.5\nZm00001d000002,1,s2,20,0.2,0.4\n"
+                       "Zm00001d000001,1,s3,30,0.3,0.3\n", encoding="utf-8")
+    unknown = tmp_path / "features.csv"
+    unknown.write_text("feature,score\nZm00001d000005,0.1\nZm00001d000004,0.2\n", encoding="utf-8")
+
+    assert go._coerce_gene_list(str(effects)) == ["Zm00001d000001", "Zm00001d000002"]
+    assert go._coerce_gene_list(str(unknown)) == ["Zm00001d000004", "Zm00001d000005"]
+
+
 def test_local_go_enrich_uses_background_file(tmp_path: Path) -> None:
     from mrbigr.core import go
 

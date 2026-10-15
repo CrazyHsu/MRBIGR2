@@ -132,11 +132,24 @@ def _normalize_enrichr_organism(organism: str) -> str:
     return aliases.get(str(organism).strip().lower(), organism)
 
 
-_GENE_COLUMNS = ("genes", "gene", "gene_id", "geneid", "id", "outcome", "ptrait")
+_GENE_COLUMNS = ("genes", "gene", "gene_id", "geneid", "id", "outcome", "ptrait", "trait", "exposure")
+
+
+def _looks_numeric(value) -> bool:
+    try:
+        float(str(value))
+        return True
+    except ValueError:
+        return False
 
 
 def _read_gene_file(path: str, column_name: str = "genes") -> List[str]:
-    """Genes from a one-per-line text file or a CSV/TSV (named gene column, else first column)."""
+    """Genes from a one-per-line text file or a CSV/TSV (named gene column, else first column).
+
+    A header row whose other fields are all non-numeric while the next row has numeric
+    fields is treated as a header and not as a gene (it used to leak into the gene list,
+    inflating a background by one).
+    """
     opener = gzip.open if path.endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8", errors="replace") as handle:
         first = handle.readline()
@@ -151,7 +164,12 @@ def _read_gene_file(path: str, column_name: str = "genes") -> List[str]:
         lower = {str(c).lower(): c for c in df.columns}
         column = next(lower[name] for name in wanted if name in lower)
         return df[column].tolist()
-    return pd.read_csv(path, sep=sep, header=None).iloc[:, 0].tolist()
+    df = pd.read_csv(path, sep=sep, header=None, dtype=str, keep_default_na=False)
+    if len(df) >= 2 and df.shape[1] >= 2:
+        first_row, second_row = df.iloc[0, 1:], df.iloc[1, 1:]
+        if not any(_looks_numeric(v) for v in first_row) and any(_looks_numeric(v) for v in second_row):
+            df = df.iloc[1:]
+    return df.iloc[:, 0].tolist()
 
 
 def _coerce_gene_list(gene_list: Union[List[str], pd.DataFrame, pd.Series, np.ndarray, set, tuple, None], column_name: str = "genes") -> List[str]:
