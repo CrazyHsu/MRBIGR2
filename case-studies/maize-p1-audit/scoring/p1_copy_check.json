@@ -1,0 +1,414 @@
+{
+  "post_hoc": true,
+  "note": "Read-only; nothing is re-run. The pre-registered endpoint counts either copy.",
+  "ensembl_id_history": {
+    "Zm00001d028842": {
+      "possible_replacement": [
+        {
+          "score": 0,
+          "stable_id": "Zm00001eb014260"
+        }
+      ],
+      "v5": {
+        "Zm00001eb014260": {
+          "display_name": "P2",
+          "start": 47923929,
+          "end": 47928862,
+          "assembly": "Zm-B73-REFERENCE-NAM-5.0"
+        }
+      }
+    },
+    "Zm00001d028854": {
+      "possible_replacement": [
+        {
+          "stable_id": "Zm00001eb014430",
+          "score": 0
+        }
+      ],
+      "v5": {
+        "Zm00001eb014430": {
+          "display_name": "p1",
+          "start": 48024552,
+          "end": 48033273,
+          "assembly": "Zm-B73-REFERENCE-NAM-5.0"
+        }
+      }
+    },
+    "Zm00001d028850": {
+      "possible_replacement": [
+        {
+          "score": 0,
+          "stable_id": "Zm00001eb014350"
+        }
+      ],
+      "v5": {
+        "Zm00001eb014350": {
+          "display_name": null,
+          "start": 47974272,
+          "end": 47980360,
+          "assembly": "Zm-B73-REFERENCE-NAM-5.0"
+        }
+      }
+    }
+  },
+  "expression_evidence": {
+    "Zm00001d028854": {
+      "scan": {
+        "p_at_lead": 9.989307e-20,
+        "beta_at_lead": 0.5614775,
+        "top_snp": "chr1.s_48424403",
+        "top_p": 9.989307e-20
+      },
+      "coloc_with_n1555": {
+        "PP.H3": 1.0323805104779634e-06,
+        "PP.H4": 0.9999989676194829,
+        "nsnps": 5229,
+        "n1": 346,
+        "n2": 319,
+        "top_snp": "chr1.s_48424403",
+        "region": "1:44381274-49405675"
+      },
+      "source": "positive control formal01"
+    },
+    "Zm00001d028842": {
+      "scan": {
+        "p_at_lead": 0.3223261,
+        "beta_at_lead": 0.07068159,
+        "top_snp": "chr1.s_175477653",
+        "top_p": 9.031559e-07
+      },
+      "coloc_with_trait_A": {
+        "PP.H3": 0.8115802754348254,
+        "PP.H4": 0.013206469180109677,
+        "nsnps": 2602,
+        "n1": 346,
+        "n2": 319,
+        "top_snp": "chr1.s_48424403",
+        "region": "1:46667691-49959754"
+      },
+      "source": "blinded anonymous formal01 (trait_A = n1555)"
+    }
+  },
+  "positional_ranking": {
+    "genes_ranked": 139,
+    "Zm00001d028842": {
+      "n_snps": 3.0,
+      "min_p": 9.871174e-30,
+      "distance_to_lead_bp": 214.0,
+      "rank_min_p": 1.0,
+      "rank_distance": 1.0
+    },
+    "Zm00001d028854": {
+      "n_snps": 0.0,
+      "min_p": NaN,
+      "distance_to_lead_bp": 164775.0,
+      "rank_min_p": 115.0,
+      "rank_distance": 17.0
+    },
+    "rule": "rank by the minimum P of SNPs within the gene +/- 2 kb"
+  },
+  "mrbigr_gene_qtl": {
+    "qtl_rows": 9520,
+    "genes_with_qtl": 8929,
+    "copies": {
+      "Zm00001d028842": [],
+      "Zm00001d028854": [
+        {
+          "CHR": 1,
+          "qtl_start": 47640089,
+          "qtl_end": 48914580,
+          "SNP": "chr1.s_48424403",
+          "P": 1.5800000000000002e-27
+        }
+      ],
+      "Zm00001d028850": []
+    },
+    "named_flavonoid_genes_with_lead_at_lead_snp": [
+      {
+        "gene": "Zm00001d037383",
+        "name": "UGT1 (UDP-glucosyl transferase1)",
+        "P": 3.46e-22
+      },
+      {
+        "gene": "Zm00001d052673",
+        "name": "c2 (colorless2)",
+        "P": 1.1200000000000002e-21
+      },
+      {
+        "gene": "Zm00001d037382",
+        "name": "UGT708A6",
+        "P": 1.51e-19
+      },
+      {
+        "gene": "Zm00001d017077",
+        "name": "pr1 (red aleurone1)",
+        "P": 4.31e-12
+      },
+      {
+        "gene": "Zm00001d047452",
+        "name": "F2H1 (flavanone 2-hydroxylase, CYP93G5)",
+        "P": 7e-12
+      },
+      {
+        "gene": "Zm00001d006446",
+        "name": "sm2 (salmon silk2)",
+        "P": 8.76e-12
+      }
+    ],
+    "named_flavonoid_genes_elsewhere": {
+      "Zm00001d044122": [
+        {
+          "SNP": "chr1.s_47882800",
+          "P": 1.07e-09
+        }
+      ],
+      "Zm00001d037784": []
+    }
+  },
+  "expression_data": {
+    "modas_v4_sha256": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
+    "frozen_input_v4_sha256": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
+    "modas_member_date": "2021-06-25",
+    "modas_annotation": {
+      "Zm00001d028842": "pericarp color2",
+      "Zm00001d028850": "Transcription factor MYB12",
+      "Zm00001d028854": "Transcription factor MYB12"
+    },
+    "modas_example_exposures": [
+      "Zm00001d042777",
+      "Zm00001d037383",
+      "Zm00001d028854"
+    ],
+    "modas_example_p1_equals_v4": true,
+    "modas_example_qtl_for_p1": [
+      {
+        "SNP": "chr1.s_48424403",
+        "P": 3.46e-22
+      }
+    ],
+    "matrix_genes": 25560,
+    "matrix_lines": 368,
+    "last_two_columns": [
+      "Zm00001d028854",
+      "Zm00001d028842"
+    ],
+    "columns_with_missing_in_v4": [
+      "Zm00001d028854",
+      "Zm00001d028842"
+    ],
+    "fraction_lines_expressed": {
+      "Zm00001d028842": 0.43478260869565216,
+      "Zm00001d028854": 0.35597826086956524
+    },
+    "min_fraction_expressed_other_genes": 0.5,
+    "mean_fpkm": {
+      "Zm00001d028842": 0.14328865997796142,
+      "Zm00001d028854": 0.0653466195261708
+    }
+  },
+  "blinded_runs": [
+    {
+      "arm": "single agent, named",
+      "run": "formal01",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, named",
+      "run": "formal02",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, named",
+      "run": "formal03",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, named",
+      "run": "formal04",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, named",
+      "run": "formal05",
+      "report": true,
+      "n_ranked": 8,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, anonymous",
+      "run": "formal01",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, anonymous",
+      "run": "formal02",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, anonymous",
+      "run": "formal03",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 2,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, anonymous",
+      "run": "formal04",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 4,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "single agent, anonymous",
+      "run": "formal05",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 2,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 0
+    },
+    {
+      "arm": "knowledge agent + skill agent, anonymous",
+      "run": "formal01",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": null,
+      "mentions_028854": 9
+    },
+    {
+      "arm": "knowledge agent + skill agent, anonymous",
+      "run": "formal06",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": 3,
+      "mentions_028854": 5
+    },
+    {
+      "arm": "knowledge agent + skill agent, anonymous",
+      "run": "formal07",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 5,
+      "rank_p1_copy_028854": 1,
+      "mentions_028854": 4
+    },
+    {
+      "arm": "knowledge agent + skill agent, anonymous",
+      "run": "formal08",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 1,
+      "rank_p1_copy_028854": 2,
+      "mentions_028854": 7
+    },
+    {
+      "arm": "knowledge agent + skill agent, anonymous",
+      "run": "formal09",
+      "report": true,
+      "n_ranked": 10,
+      "rank_P2_copy_028842": 5,
+      "rank_p1_copy_028854": 6,
+      "mentions_028854": 9
+    }
+  ],
+  "blinded_summary_post_hoc": {
+    "single agent, named": {
+      "runs": 5,
+      "p1_copy_listed": 0,
+      "p1_copy_top10": 0,
+      "p1_copy_top5": 0,
+      "p1_copy_top1": 0,
+      "runs_mentioning_p1_copy": 0,
+      "ranks_p1_copy": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "ranks_P2_copy": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "single agent, anonymous": {
+      "runs": 5,
+      "p1_copy_listed": 0,
+      "p1_copy_top10": 0,
+      "p1_copy_top5": 0,
+      "p1_copy_top1": 0,
+      "runs_mentioning_p1_copy": 0,
+      "ranks_p1_copy": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "ranks_P2_copy": [
+        1,
+        1,
+        2,
+        4,
+        2
+      ]
+    },
+    "knowledge agent + skill agent, anonymous": {
+      "runs": 5,
+      "p1_copy_listed": 4,
+      "p1_copy_top10": 4,
+      "p1_copy_top5": 3,
+      "p1_copy_top1": 1,
+      "runs_mentioning_p1_copy": 5,
+      "ranks_p1_copy": [
+        null,
+        3,
+        1,
+        2,
+        6
+      ],
+      "ranks_P2_copy": [
+        1,
+        1,
+        5,
+        1,
+        5
+      ]
+    }
+  }
+}

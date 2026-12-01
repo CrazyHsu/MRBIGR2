@@ -1,0 +1,20 @@
+{
+  "arm": "negative_control",
+  "created_at": "2026-09-17T01:27:41+0800",
+  "agent_visible_dir_wsl": "/mnt/e/工作项目/wanglab/ai_agent_for_biology/草稿/mp修订-20260916/claude_修订_20260916/P1_rerun/arm_inputs/negative_control",
+  "derivation": "trait_A = n1555 values permuted across samples (numpy default_rng seed 20260917); anonymous prompt",
+  "source_frozen_manifest_sha256": "7c816504c2159a5b29fde20713cc2d5ef5087e9b1cf7455224aa26603d14894d",
+  "files_sha256": {
+    "AMP_kernel_transcriptome_v4.gz": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
+    "chr_HAMP.bed": "62ae077250a51284efdc2052c0d668e0fda2cd6de6d85d419e73c746bf8ded87",
+    "chr_HAMP.bim": "a979c77be454fbd6b4fb6b0ad390f855932d762a0e0751b855bdfe16390df608",
+    "chr_HAMP.fam": "095191b11724c3d01acfc4fd75955c2c7c1c55632bd9c328597e784b75f043b4",
+    "go-basic.obo": "a77e356737dab39a4f620dce35fc4d6eb531c4b6153af6cacaaa322b49b804bd",
+    "maize.genes2go.txt": "6c5789a6df6b31360beadfeb8fe9a7b25ebcac6dce58f90c7ef8fedec92f263f",
+    "trait_A.csv": "f2a4d6d2ee0d76d15dd60ca600633f8f0eada4032fa2a9c889683a4f42ad4e36",
+    "Zea_mays.B73_RefGen_v4.50.gtf.gz": "63d16c0acaf7db4510fa1b4acf286dba1d7006669a6aa130678cf84c5087a48e"
+  },
+  "trait_n_samples": 335,
+  "permutation_seed": 20260917,
+  "correlation_with_original": -0.02151754853590644
+}

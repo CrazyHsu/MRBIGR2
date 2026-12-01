@@ -1,0 +1,7 @@
+# One-off scheduling windows read by queue_window.py (START/LATEST/STOP, Asia/Shanghai).
+# 2026-10-04: at the investigators' request, run around the clock until 07:00 on 8 October.
+2026-10-04T01:00/2026-10-08T07:00/2026-10-08T07:00
+# 2026-10-08: extended for the five replacement runs (DEVIATIONS.md).
+2026-10-08T09:55/2026-10-11T10:00/2026-10-11T10:00
+# 2026-10-11: quota reset early; around the clock for the last two replacement runs (DEVIATIONS.md).
+2026-10-11T16:00/2026-10-16T10:00/2026-10-16T10:00

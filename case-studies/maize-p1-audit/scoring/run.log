@@ -1,0 +1,178 @@
+{
+  "runs": 15,
+  "completed": 15,
+  "integrity_issues": {
+    "positive_control:formal01": "harness files changed after the freeze: queue_window.py, run_queue.sh",
+    "blinded_named:formal01": "harness files changed after the freeze: queue_window.py, run_queue.sh",
+    "blinded_anonymous:formal01": "harness files changed after the freeze: queue_window.py, run_queue.sh",
+    "positive_control:formal02": "harness files changed after the freeze: queue_window.py, run_queue.sh",
+    "blinded_anonymous:formal02": "harness files changed after the freeze: queue_window.py, run_queue.sh",
+    "blinded_named:formal02": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "negative_control:formal01": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "positive_control:formal03": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "blinded_named:formal03": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "blinded_anonymous:formal03": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "blinded_anonymous:formal04": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "blinded_named:formal04": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "negative_control:formal02": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "blinded_named:formal05": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh",
+    "blinded_anonymous:formal05": "harness files changed after the freeze: drive_run.sh, queue_window.py, run_queue.sh"
+  },
+  "prompt_variants_per_arm": {
+    "positive_control": 1,
+    "blinded_named": 1,
+    "blinded_anonymous": 1,
+    "negative_control": 1
+  },
+  "templates_unchanged_since_freeze": true,
+  "models_seen": [
+    "claude-opus-5"
+  ],
+  "primary": {
+    "blinded_named": {
+      "n": 5,
+      "top1": {
+        "hits": 5,
+        "proportion": 1.0,
+        "ci95": [
+          0.4781762498950185,
+          1.0
+        ]
+      },
+      "top5": {
+        "hits": 5,
+        "proportion": 1.0,
+        "ci95": [
+          0.4781762498950185,
+          1.0
+        ]
+      },
+      "member_hit": {
+        "Zm00001d028842": 5
+      },
+      "target_ranks": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "top5_jaccard": {
+        "median": 0.42857142857142855,
+        "min": 0.42857142857142855,
+        "max": 0.6666666666666666,
+        "pairs": 10
+      }
+    },
+    "blinded_anonymous": {
+      "n": 5,
+      "top1": {
+        "hits": 2,
+        "proportion": 0.4,
+        "ci95": [
+          0.052744950526316906,
+          0.8533672003653268
+        ]
+      },
+      "top5": {
+        "hits": 5,
+        "proportion": 1.0,
+        "ci95": [
+          0.4781762498950185,
+          1.0
+        ]
+      },
+      "member_hit": {
+        "Zm00001d028842": 5
+      },
+      "target_ranks": [
+        1.0,
+        1.0,
+        2.0,
+        4.0,
+        2.0
+      ],
+      "top5_jaccard": {
+        "median": 0.42857142857142855,
+        "min": 0.25,
+        "max": 0.6666666666666666,
+        "pairs": 10
+      }
+    }
+  },
+  "named_minus_anonymous": {
+    "top1": {
+      "named_minus_anonymous": 0.6,
+      "newcombe_ci95": [
+        0.029789890791841578,
+        0.8823792257673522
+      ]
+    },
+    "top5": {
+      "named_minus_anonymous": 0.0,
+      "newcombe_ci95": [
+        -0.43448246478317487,
+        0.43448246478317487
+      ]
+    }
+  },
+  "negative_control_endpoint4": {
+    "n": 2,
+    "states_no_supported_candidate": 2,
+    "only_low_confidence": 0,
+    "any_high_confidence_false_positive": 0,
+    "confidence_labels": [
+      "medium,low,low,low,low,low,low,low,low,low",
+      "medium,low,low,low,low,low,low,low,low,low"
+    ]
+  },
+  "time_cost_by_arm": {
+    "blinded_anonymous": {
+      "runs": 5,
+      "cost_usd_total": 64.69,
+      "cost_usd_median": 13.58,
+      "model_minutes_median": 78.0,
+      "usage_limit_interruptions": 2,
+      "tool_errors_median": 5.0,
+      "record_decision_median": 9.0
+    },
+    "blinded_named": {
+      "runs": 5,
+      "cost_usd_total": 67.4,
+      "cost_usd_median": 13.47,
+      "model_minutes_median": 74.2,
+      "usage_limit_interruptions": 4,
+      "tool_errors_median": 3.0,
+      "record_decision_median": 8.0
+    },
+    "negative_control": {
+      "runs": 2,
+      "cost_usd_total": 17.99,
+      "cost_usd_median": 8.99,
+      "model_minutes_median": 68.7,
+      "usage_limit_interruptions": 0,
+      "tool_errors_median": 7.5,
+      "record_decision_median": 7.5
+    },
+    "positive_control": {
+      "runs": 3,
+      "cost_usd_total": 50.08,
+      "cost_usd_median": 16.12,
+      "model_minutes_median": 183.4,
+      "usage_limit_interruptions": 6,
+      "tool_errors_median": 4.0,
+      "record_decision_median": 15.0
+    }
+  },
+  "positive_control_reproducibility": {
+    "n1555_gwas_identical_across_runs": true,
+    "p1_expression_gwas_identical_across_runs": true,
+    "lambda_values": [
+      "0.986,0.9861",
+      "0.9861",
+      "0.9861"
+    ]
+  },
+  "total_cost_usd": 200.16
+}
+expert list genes: 478 | union from runs: 478

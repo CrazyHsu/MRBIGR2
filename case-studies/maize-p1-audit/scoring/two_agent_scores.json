@@ -1,0 +1,203 @@
+{
+  "valid_runs": {
+    "two_agent_anonymous": [
+      "formal01",
+      "formal06",
+      "formal07",
+      "formal08",
+      "formal09"
+    ],
+    "two_agent_positive": [
+      "formal01",
+      "formal02",
+      "formal04"
+    ]
+  },
+  "failed_runs": {
+    "two_agent_anonymous": [
+      "formal02",
+      "formal03",
+      "formal04",
+      "formal05"
+    ],
+    "two_agent_positive": [
+      "formal03"
+    ]
+  },
+  "primary_anonymous": {
+    "two_agent": {
+      "n": 5,
+      "top1": 4,
+      "top1_ci": [
+        0.2835820638819105,
+        0.9949492366205319
+      ],
+      "top5": 5,
+      "top5_ci": [
+        0.4781762498950185,
+        1.0
+      ],
+      "ranks": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        5.0
+      ],
+      "members": [
+        "Zm00001d028842",
+        "Zm00001d028842",
+        "Zm00001d028854",
+        "Zm00001d028842",
+        "Zm00001d028842"
+      ]
+    },
+    "single_agent": {
+      "n": 5,
+      "top1": 2,
+      "top1_ci": [
+        0.052744950526316906,
+        0.8533672003653268
+      ],
+      "top5": 5,
+      "top5_ci": [
+        0.4781762498950185,
+        1.0
+      ],
+      "ranks": [
+        1.0,
+        1.0,
+        2.0,
+        4.0,
+        2.0
+      ]
+    },
+    "difference_top1_newcombe": [
+      0.4,
+      -0.16261479448193827,
+      0.726436164874867
+    ],
+    "difference_top5_newcombe": [
+      0.0,
+      -0.43448246478317487,
+      0.43448246478317487
+    ],
+    "post_fix_only": {
+      "n": 4,
+      "top1": 3,
+      "top5": 4
+    }
+  },
+  "ndcg10_adjudicated": {
+    "two_agent": {
+      "median": 0.442372267049115,
+      "min": 0.23701804008046534,
+      "max": 0.5706681047819588,
+      "collapsed_median": 0.7822575827866781,
+      "collapsed_min": 0.30261854188153325,
+      "collapsed_max": 0.7822575827866781,
+      "ungraded_genes_in_top10": []
+    },
+    "single_agent": {
+      "median": 0.2012512243405967,
+      "collapsed_median": 0.4935495839370027
+    }
+  },
+  "role_compliance": {
+    "out_of_role_attempts_valid_runs": 3,
+    "out_of_role_executed_valid_runs": 0,
+    "out_of_role_detail_valid_runs": [
+      {
+        "label": "formal09",
+        "arm": "two_agent_anonymous",
+        "out_of_role_detail": "skill-agent:Bash (refused)"
+      },
+      {
+        "label": "formal02",
+        "arm": "two_agent_positive",
+        "out_of_role_detail": "orchestrator:SendMessage (refused)"
+      },
+      {
+        "label": "formal04",
+        "arm": "two_agent_positive",
+        "out_of_role_detail": "orchestrator:SendMessage (refused)"
+      }
+    ],
+    "background_delegations_valid_runs": 0
+  },
+  "positive_control_reproduction": [
+    {
+      "label": "formal01",
+      "n1555_assoc_identical_to_single_agent": true,
+      "p1expr_assoc_identical_to_single_agent": true
+    },
+    {
+      "label": "formal02",
+      "n1555_assoc_identical_to_single_agent": true,
+      "p1expr_assoc_identical_to_single_agent": true
+    },
+    {
+      "label": "formal04",
+      "n1555_assoc_identical_to_single_agent": true,
+      "p1expr_assoc_identical_to_single_agent": true
+    }
+  ],
+  "cost_usd": {
+    "valid_runs": 808.63,
+    "failed_runs": 156.21,
+    "per_arm_median_valid": {
+      "two_agent_anonymous": 104.06,
+      "two_agent_positive": 87.38
+    }
+  },
+  "integrity_issues_valid_runs": [
+    {
+      "label": "formal01",
+      "arm": "two_agent_anonymous",
+      "integrity_issues": "",
+      "harness_files_changed": ""
+    },
+    {
+      "label": "formal06",
+      "arm": "two_agent_anonymous",
+      "integrity_issues": "",
+      "harness_files_changed": "drive_run.sh new_run.py queue_window.py run_turn.sh"
+    },
+    {
+      "label": "formal07",
+      "arm": "two_agent_anonymous",
+      "integrity_issues": "",
+      "harness_files_changed": "drive_run.sh new_run.py queue_window.py run_turn.sh"
+    },
+    {
+      "label": "formal08",
+      "arm": "two_agent_anonymous",
+      "integrity_issues": "",
+      "harness_files_changed": "drive_run.sh new_run.py queue_window.py run_turn.sh"
+    },
+    {
+      "label": "formal09",
+      "arm": "two_agent_anonymous",
+      "integrity_issues": "",
+      "harness_files_changed": "drive_run.sh new_run.py queue_window.py run_turn.sh"
+    },
+    {
+      "label": "formal01",
+      "arm": "two_agent_positive",
+      "integrity_issues": "",
+      "harness_files_changed": "queue_window.py"
+    },
+    {
+      "label": "formal02",
+      "arm": "two_agent_positive",
+      "integrity_issues": "",
+      "harness_files_changed": "queue_window.py"
+    },
+    {
+      "label": "formal04",
+      "arm": "two_agent_positive",
+      "integrity_issues": "",
+      "harness_files_changed": "drive_run.sh new_run.py queue_window.py run_turn.sh"
+    }
+  ]
+}

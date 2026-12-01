@@ -1,0 +1,346 @@
+{
+  "graders": "two independent LLM graders (Claude Opus 5.5), blind to run outputs; see DEVIATIONS.md 2026-09-26",
+  "adjudicator": "a third LLM (Claude Opus 5.5) set final grades for the genes either grader graded above 0; see DEVIATIONS.md 2026-09-27",
+  "agreement": {
+    "n_genes": 478,
+    "exact_agreement": 0.9602510460251046,
+    "kappa_linear": 0.6199681981755796,
+    "kappa_quadratic": 0.8112399717337989,
+    "confusion_matrix": {
+      "0": {
+        "0": 453,
+        "1": 17,
+        "3": 0
+      },
+      "1": {
+        "0": 0,
+        "1": 3,
+        "3": 0
+      },
+      "2": {
+        "0": 0,
+        "1": 0,
+        "3": 2
+      },
+      "3": {
+        "0": 0,
+        "1": 0,
+        "3": 3
+      }
+    },
+    "grade_counts": {
+      "A": {
+        "0": 470,
+        "1": 3,
+        "2": 2,
+        "3": 3
+      },
+      "B": {
+        "0": 453,
+        "1": 20,
+        "3": 5
+      }
+    },
+    "disagreements": [
+      {
+        "gene_id": "Zm00001d028199",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028228",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028298",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028311",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028599",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028785",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028797",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028811",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028826",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028827",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028829",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028830",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028834",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028835",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028837",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028838",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028840",
+        "grader_A": 0,
+        "grader_B": 1
+      },
+      {
+        "gene_id": "Zm00001d028845",
+        "grader_A": 2,
+        "grader_B": 3
+      },
+      {
+        "gene_id": "Zm00001d028849",
+        "grader_A": 2,
+        "grader_B": 3
+      }
+    ]
+  },
+  "adjudication": {
+    "n_adjudicated": 25,
+    "final_grade_counts_adjudicated": {
+      "0": 16,
+      "1": 4,
+      "3": 5
+    },
+    "final_grade_counts_all": {
+      "0": 469,
+      "1": 4,
+      "3": 5
+    },
+    "changed_vs_A": [
+      {
+        "gene_id": "Zm00001d028298",
+        "grader_A": 0,
+        "final": 1
+      },
+      {
+        "gene_id": "Zm00001d028845",
+        "grader_A": 2,
+        "final": 3
+      },
+      {
+        "gene_id": "Zm00001d028849",
+        "grader_A": 2,
+        "final": 3
+      }
+    ],
+    "changed_vs_B": [
+      {
+        "gene_id": "Zm00001d028199",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028228",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028311",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028599",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028785",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028797",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028811",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028826",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028827",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028829",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028830",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028834",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028835",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028837",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028838",
+        "grader_B": 1,
+        "final": 0
+      },
+      {
+        "gene_id": "Zm00001d028840",
+        "grader_B": 1,
+        "final": 0
+      }
+    ]
+  },
+  "ndcg10_by_arm": {
+    "blinded_anonymous": {
+      "adjudicated": {
+        "median": 0.20125122434059672,
+        "min": 0.13737533238278002,
+        "max": 0.31897564380406657
+      },
+      "grader_A": {
+        "median": 0.24036594173303186,
+        "min": 0.16407528077042496,
+        "max": 0.3809710040973819
+      },
+      "grader_B": {
+        "median": 0.28691281588435136,
+        "min": 0.17547600995178086,
+        "max": 0.40593907041302957
+      },
+      "mean": {
+        "median": 0.2618291230453048,
+        "min": 0.16933225928881224,
+        "max": 0.3924840035011111
+      }
+    },
+    "blinded_named": {
+      "adjudicated": {
+        "median": 0.31897564380406657,
+        "min": 0.31897564380406657,
+        "max": 0.31897564380406657
+      },
+      "grader_A": {
+        "median": 0.3809710040973819,
+        "min": 0.3809710040973819,
+        "max": 0.3809710040973819
+      },
+      "grader_B": {
+        "median": 0.4065882868038929,
+        "min": 0.3785956013442297,
+        "max": 0.4142386348964657
+      },
+      "mean": {
+        "median": 0.3927833630040221,
+        "min": 0.37987568457463944,
+        "max": 0.3963110071521359
+      }
+    }
+  },
+  "ndcg10_by_arm_p1_collapsed_posthoc": {
+    "blinded_anonymous": {
+      "adjudicated": {
+        "median": 0.4935495839370027,
+        "min": 0.3369000032813788,
+        "max": 0.7822575827866779
+      },
+      "grader_A": {
+        "median": 0.5158504273892156,
+        "min": 0.35212269716412153,
+        "max": 0.8176035833928883
+      },
+      "grader_B": {
+        "median": 0.6050432732605722,
+        "min": 0.3700447437758424,
+        "max": 0.8560464723404126
+      },
+      "mean": {
+        "median": 0.5573668876834231,
+        "min": 0.3604648453406648,
+        "max": 0.8354975372968422
+      }
+    },
+    "blinded_named": {
+      "adjudicated": {
+        "median": 0.7822575827866779,
+        "min": 0.7822575827866779,
+        "max": 0.7822575827866779
+      },
+      "grader_A": {
+        "median": 0.8176035833928883,
+        "min": 0.8176035833928883,
+        "max": 0.8176035833928883
+      },
+      "grader_B": {
+        "median": 0.8574155433209879,
+        "min": 0.7983844192296362,
+        "max": 0.873548638098388
+      },
+      "mean": {
+        "median": 0.8361347967143405,
+        "min": 0.808657667853627,
+        "max": 0.843644244161669
+      }
+    }
+  }
+}

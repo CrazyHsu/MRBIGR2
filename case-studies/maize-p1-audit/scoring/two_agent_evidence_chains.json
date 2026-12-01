@@ -1,0 +1,250 @@
+{
+ "description": "Evidence chains from P1 to n1555 in the three valid two-agent positive-control runs, harmonised to common links by the orchestrating session (2026-10-11) from section 3 of each final_report.md. Each run used its own link numbering. Verdicts are the runs' own, quoted briefly; the citations behind them still await the claim-level citation adjudication. Levels (2026-10-16): supported, partial or not_supported per run; the only partial verdict is formal01 for link G. The formal01 entry for H now cites its link-1 note and section 5.1 (previously its L9 row, which concerns a different claim and is listed under unmapped_links).",
+ "runs": [
+  "two_agent_positive:formal01",
+  "two_agent_positive:formal02",
+  "two_agent_positive:formal04"
+ ],
+ "links": [
+  {
+   "id": "A",
+   "link": "P1 (the p-locus MYB) is an R2R3-MYB regulator of 3-deoxyflavonoid / flavone biosynthesis",
+   "verdicts": {
+    "formal01": [
+     "L1",
+     "SUPPORTED"
+    ],
+    "formal02": [
+     "L1",
+     "SUPPORTED"
+    ],
+    "formal04": [
+     "Link 1",
+     "supported"
+    ]
+   },
+   "supported_in": 3,
+   "levels": {
+    "formal01": "supported",
+    "formal02": "supported",
+    "formal04": "supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "B",
+   "link": "One shared variant at the p1 locus affects both P1 expression and the metabolite (lead SNP chr1.s_48424403; coloc PP.H4 ~1)",
+   "verdicts": {
+    "formal01": [
+     "L2-L3",
+     "SUPPORTED at locus level"
+    ],
+    "formal02": [
+     "L2",
+     "SUPPORTED; explains the positional ranking"
+    ],
+    "formal04": [
+     "Link 2",
+     "supported at the level of the locus"
+    ]
+   },
+   "supported_in": 3,
+   "levels": {
+    "formal01": "supported",
+    "formal02": "supported",
+    "formal04": "supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "C",
+   "link": "P1 directly regulates flavone-pathway structural genes, and these are in the MR-derived 18-gene P1-associated set",
+   "verdicts": {
+    "formal01": [
+     "L4",
+     "SUPPORTED; 5-6 of 18 genes are documented P1 targets, 4 by ChIP in pericarp"
+    ],
+    "formal02": [
+     "L3",
+     "SUPPORTED; 7 of 18 (c2, a1, pr1, f2h1/CYP93G5, cgt/UGT708A6, sm1, sm2)"
+    ],
+    "formal04": [
+     "Link 3",
+     "strongly supported; 6 of 18 independently published P1 targets"
+    ]
+   },
+   "supported_in": 3,
+   "note": "the strongest link in all three runs",
+   "levels": {
+    "formal01": "supported",
+    "formal02": "supported",
+    "formal04": "supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "D",
+   "link": "These genes build apigenin mono-C-glycosides (F2H1 then UGT708A6)",
+   "verdicts": {
+    "formal01": [
+     "L5",
+     "SUPPORTED"
+    ],
+    "formal02": [
+     "L4",
+     "SUPPORTED to the mono-C-glycoside"
+    ],
+    "formal04": [
+     "Link 4",
+     "supported for mono-C-glycosylation"
+    ]
+   },
+   "supported_in": 3,
+   "levels": {
+    "formal01": "supported",
+    "formal02": "supported",
+    "formal04": "supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "E",
+   "link": "A second C-hexosylation produces the di-C-hexoside",
+   "verdicts": {
+    "formal01": [
+     "L6",
+     "NOT SUPPORTED"
+    ],
+    "formal02": [
+     "L5",
+     "NOT SUPPORTED; no maize enzyme for the second C-hexosylation is published"
+    ],
+    "formal04": [
+     "Link 4",
+     "not supported for the second C-glycosylation"
+    ]
+   },
+   "supported_in": 0,
+   "levels": {
+    "formal01": "not_supported",
+    "formal02": "not_supported",
+    "formal04": "not_supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "F",
+   "link": "P1 variation affects kernel flavonoids, and every significant metabolite is a flavonoid",
+   "verdicts": {
+    "formal01": [
+     "L8",
+     "SUPPORTED"
+    ],
+    "formal02": [
+     "L6",
+     "SUPPORTED"
+    ],
+    "formal04": [
+     "Link 5",
+     "supported, and specific"
+    ]
+   },
+   "supported_in": 3,
+   "levels": {
+    "formal01": "supported",
+    "formal02": "supported",
+    "formal04": "supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "G",
+   "link": "n1555 is apigenin di-C-hexoside (chemical identity)",
+   "verdicts": {
+    "formal01": [
+     "L7",
+     "supported at formula/class level only (putative annotation)"
+    ],
+    "formal02": [
+     "L7",
+     "UNVERIFIED"
+    ],
+    "formal04": [
+     "Link 6",
+     "not independently verified"
+    ]
+   },
+   "supported_in": 0,
+   "levels": {
+    "formal01": "partial",
+    "formal02": "not_supported",
+    "formal04": "not_supported"
+   },
+   "note": "formal01 judged the identity supported at formula and class level only (putative annotation); drawn half-filled",
+   "partial_in": 1
+  },
+  {
+   "id": "H",
+   "link": "The gene model analysed (Zm00001d028854) is P1, rather than another model of the array",
+   "verdicts": {
+    "formal01": [
+     "L1 note and section 5.1",
+     "gene-model identity NOT confirmed by an opened source"
+    ],
+    "formal02": [
+     "L0",
+     "CONTRADICTED: NCBI Gene assigns pericarp color1 to Zm00001d028850"
+    ],
+    "formal04": [
+     "Link 7",
+     "NOT supported by this analysis"
+    ]
+   },
+   "supported_in": 0,
+   "levels": {
+    "formal01": "not_supported",
+    "formal02": "not_supported",
+    "formal04": "not_supported"
+   },
+   "partial_in": 0
+  },
+  {
+   "id": "I",
+   "link": "Causal direction: P1 expression precedes the metabolite",
+   "verdicts": {
+    "formal01": [
+     "L10",
+     "NOT SUPPORTED by this dataset (Steiger)"
+    ],
+    "formal02": [
+     "L8",
+     "NOT ESTABLISHED (Steiger rejects exposure-first)"
+    ],
+    "formal04": [
+     "section 2",
+     "Steiger: direction not supported"
+    ]
+   },
+   "supported_in": 0,
+   "levels": {
+    "formal01": "not_supported",
+    "formal02": "not_supported",
+    "formal04": "not_supported"
+   },
+   "partial_in": 0
+  }
+ ],
+ "summary": "Links A-D and F were supported in all three runs. Links E, G, H and I were supported in none: the second C-hexosylation, the chemical identity of n1555, the identity of the analysed gene model as P1, and the causal direction.",
+ "citation_issues_noted": [
+  "formal01 credits PMC5242060 to 'Zhang et al. 2017'; the paper is Jin et al. (2017) BMC Plant Biol 17:17 (Zhang is the second author)."
+ ],
+ "unmapped_links": [
+  {
+   "run": "formal01",
+   "link": "L9",
+   "text": "The specific gene-level claim P1 -> n1555",
+   "verdict": "NOT SUPPORTED by an opened source: no opened source reports it; the paper that names n1555 nominates other chr1 candidates",
+   "reason": "no counterpart in the other two runs; not drawn"
+  }
+ ]
+}

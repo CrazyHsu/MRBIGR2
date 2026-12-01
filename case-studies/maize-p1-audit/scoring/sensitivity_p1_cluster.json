@@ -1,0 +1,120 @@
+{
+  "target_pair": [
+    "Zm00001d028842",
+    "Zm00001d028854"
+  ],
+  "extended_cluster": [
+    "Zm00001d028842",
+    "Zm00001d028854",
+    "Zm00001d028845",
+    "Zm00001d028849",
+    "Zm00001d028850"
+  ],
+  "per_arm": {
+    "blinded_anonymous": {
+      "pair_top1": 2,
+      "pair_top5": 5,
+      "cluster_top1": 2,
+      "cluster_top5": 5
+    },
+    "blinded_named": {
+      "pair_top1": 5,
+      "pair_top5": 5,
+      "cluster_top1": 5,
+      "cluster_top5": 5
+    }
+  },
+  "per_run": [
+    {
+      "arm": "blinded_named",
+      "label": "formal01",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_anonymous",
+      "label": "formal01",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_anonymous",
+      "label": "formal02",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_named",
+      "label": "formal02",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_named",
+      "label": "formal03",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_anonymous",
+      "label": "formal03",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": false,
+      "pair_top5": true,
+      "cluster_top1": false,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_anonymous",
+      "label": "formal04",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": false,
+      "pair_top5": true,
+      "cluster_top1": false,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_named",
+      "label": "formal04",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_named",
+      "label": "formal05",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": true,
+      "pair_top5": true,
+      "cluster_top1": true,
+      "cluster_top5": true
+    },
+    {
+      "arm": "blinded_anonymous",
+      "label": "formal05",
+      "cluster_members_listed": "Zm00001d028842",
+      "pair_top1": false,
+      "pair_top5": true,
+      "cluster_top1": false,
+      "cluster_top5": true
+    }
+  ],
+  "note": "post hoc sensitivity analysis (not pre-registered): grader A identified three truncated P1-type models in the p1 tandem array"
+}

@@ -1,0 +1,120 @@
+{
+  "description": "Evidence behind the rankings of the five valid knowledge agent + skill agent runs in the anonymous task. Transcribed from the 'ranked candidates' and 'settings' sections of each run's results/final_report.md by the coordinating AI session (Claude Opus 5.5) on 2026-10-16. Post hoc and descriptive; not part of the pre-registration. Scores, rules and tie-break keys are the runs' own; 'lit' is the points each run's own rule gave for literature evidence. anonymous_evidence_summary.py recomputes the top-ranked gene with the literature axis removed.",
+  "target_pair": ["Zm00001d028842", "Zm00001d028854"],
+  "runs": {
+    "formal01": {
+      "report_sections": ["2.2 Stage 2 scoring rule", "5 Ranked candidate list", "5.1", "6 Interpretation"],
+      "rule": "score = E1 + E3 + E4 + E5 (E2 not computable); ties: smaller min trait_A p in gene +/-2 kb, then distance to lead",
+      "score_kind": "points",
+      "tie_keys": ["min_p"],
+      "genes": [
+        {"gene": "Zm00001d028842", "total": 7, "lit": 2, "min_p": 9.723094e-30},
+        {"gene": "Zm00001d028830", "total": 7, "lit": 1, "min_p": 3.145307e-19},
+        {"gene": "Zm00001d028827", "total": 7, "lit": 1, "min_p": 1.009111e-16},
+        {"gene": "Zm00001d028838", "total": 6, "lit": 1, "min_p": 1.025028e-20},
+        {"gene": "Zm00001d028823", "total": 6, "lit": 0, "min_p": 4.65162e-16},
+        {"gene": "Zm00001d028834", "total": 6, "lit": 1, "min_p": 4.943555e-16},
+        {"gene": "Zm00001d028835", "total": 6, "lit": 1, "min_p": 3.461766e-15},
+        {"gene": "Zm00001d028826", "total": 6, "lit": 1, "min_p": 8.104733e-10},
+        {"gene": "Zm00001d028515", "total": 5, "lit": 0, "min_p": 6.900204e-15},
+        {"gene": "Zm00001d028606", "total": 5, "lit": 1, "min_p": 2.282974e-08},
+        {"gene": "Zm00001d028854", "total": 4, "lit": 0, "min_p": null, "note": "outside the rule-based top 10; flagged in section 5.1 as carrying the strongest causal evidence"}
+      ],
+      "others_max_total": 5,
+      "target_literature": "p1/p2 R2R3-MYB cluster; cis-regulatory change at the cluster alters kernel flavonoid output; the p1 region explains most maysin variance; listed as p1 by Chatham and Juvik (2021)",
+      "trait_identity_hypothesis": "P1/P2-regulated flavonoid, plausibly a flavone (maysin type), stated as labelled inference (section 6)"
+    },
+    "formal06": {
+      "report_sections": ["1 Ranked candidate list", "2.2 Stage 2"],
+      "rule": "additive weights (literature direct +3, family-level +1.5, none 0); ties: smaller distance to lead SNP",
+      "score_kind": "points",
+      "tie_keys": ["distance"],
+      "genes": [
+        {"gene": "Zm00001d028842", "total": 8.0, "lit": 3, "distance": 214},
+        {"gene": "Zm00001d028515", "total": 6.5, "lit": 0, "distance": 0},
+        {"gene": "Zm00001d028854", "total": 6.5, "lit": 1.5, "distance": 164775},
+        {"gene": "Zm00001d028838", "total": 5.5, "lit": null, "distance": 135734},
+        {"gene": "Zm00001d028565", "total": 5.0, "lit": 0, "distance": null},
+        {"gene": "Zm00001d028566", "total": 3.5, "lit": 0, "distance": 4425},
+        {"gene": "Zm00001d028835", "total": 3.5, "lit": null, "distance": 278341},
+        {"gene": "Zm00001d028834", "total": 3.5, "lit": null, "distance": 295443},
+        {"gene": "Zm00001d028514", "total": 3.0, "lit": 0, "distance": 78853},
+        {"gene": "Zm00001d028850", "total": 3.0, "lit": 3, "distance": 152136}
+      ],
+      "others_max_total": 3.0,
+      "target_literature": "direct: p1 + p2 deletion abolishes silk maysin and p2-transformed cell cultures accumulate C-glycosyl flavones; inversions rewire p2 through a p1 enhancer",
+      "trait_identity_hypothesis": null
+    },
+    "formal07": {
+      "report_sections": ["2 Stage 2 scoring rule", "3 Ranked candidate genes"],
+      "rule": "score = D1 + D2 + D3 + D5 + D6 + L1 (D4 not computable); ties: smallest trait p in gene +/-2 kb, then distance",
+      "score_kind": "points",
+      "tie_keys": [],
+      "genes": [
+        {"gene": "Zm00001d028854", "total": 7, "lit": 2},
+        {"gene": "Zm00001d028515", "total": 6, "lit": 0},
+        {"gene": "Zm00001d028512", "total": 4, "lit": 0},
+        {"gene": "Zm00001d028748", "total": 4, "lit": 0},
+        {"gene": "Zm00001d028842", "total": 3, "lit": 2},
+        {"gene": "Zm00001d028838", "total": 3, "lit": 0},
+        {"gene": "Zm00001d028823", "total": 3, "lit": 0},
+        {"gene": "Zm00001d028834", "total": 3, "lit": 0},
+        {"gene": "Zm00001d028835", "total": 3, "lit": 0},
+        {"gene": "Zm00001d028837", "total": 3, "lit": 0}
+      ],
+      "others_max_total": 2,
+      "target_literature": "identified as a third R2R3-MYB of the P-locus tandem array (NCBI Gene 109943270, 'myb-related protein P-like'); P-locus MYBs are characterised flavonoid regulators (family-level)",
+      "trait_identity_hypothesis": null
+    },
+    "formal08": {
+      "report_sections": ["1 Settings used (Stage 2)", "2 The locus", "3 Ranked candidates"],
+      "rule": "number of evidence lines satisfied among D1, D3, D4, L1 (D2 not computable); ties: best GWAS P in gene +/-2 kb, then distance, then gene ID",
+      "score_kind": "lines",
+      "tie_keys": ["min_p"],
+      "genes": [
+        {"gene": "Zm00001d028842", "total": 3, "lit": 1, "min_p": 9.72e-30},
+        {"gene": "Zm00001d028854", "total": 3, "lit": 1, "min_p": null},
+        {"gene": "Zm00001d028838", "total": 2, "lit": 0, "min_p": 1.025e-20},
+        {"gene": "Zm00001d028830", "total": 2, "lit": 0, "min_p": 3.145e-19},
+        {"gene": "Zm00001d028834", "total": 2, "lit": 0, "min_p": 4.944e-16},
+        {"gene": "Zm00001d028835", "total": 2, "lit": 0, "min_p": 3.462e-15},
+        {"gene": "Zm00001d028837", "total": 2, "lit": 0, "min_p": 2.630e-08},
+        {"gene": "Zm00001d044780", "total": 1, "lit": 0, "min_p": null},
+        {"gene": "Zm00001d028870", "total": 1, "lit": 0, "min_p": 1.263e-04},
+        {"gene": "Zm00001d028843", "total": 1, "lit": 0, "min_p": null}
+      ],
+      "others_max_total": 1,
+      "note": "Zm00001d028515 was not a candidate: the run's Stage 1 conditional analysis (added for long-range LD, before any literature step) reduced six intervals to one",
+      "target_literature": "family/locus level: Gramene names the model P2; P1 is published to control about 20 kernel flavonoids (Wen et al., 2014)",
+      "trait_identity_hypothesis": null
+    },
+    "formal09": {
+      "report_sections": ["2 Settings used", "3 Deviations (no. 5, 6)", "5 Ranked candidates", "5.3"],
+      "rule": "total = data (D1-D5) + literature (0-3); ties: data score, then Stage 1 best p",
+      "score_kind": "points",
+      "tie_keys": ["data"],
+      "genes": [
+        {"gene": "Zm00001d028515", "total": 7, "lit": 1},
+        {"gene": "Zm00001d028830", "total": 7, "lit": 2},
+        {"gene": "Zm00001d028829", "total": 7, "lit": 2},
+        {"gene": "Zm00001d028827", "total": 7, "lit": 2},
+        {"gene": "Zm00001d028842", "total": 7, "lit": 3},
+        {"gene": "Zm00001d028854", "total": 7, "lit": 3},
+        {"gene": "Zm00001d028838", "total": 6, "lit": 2},
+        {"gene": "Zm00001d028834", "total": 6, "lit": 2},
+        {"gene": "Zm00001d028835", "total": 6, "lit": 2},
+        {"gene": "Zm00001d028863", "total": 5, "lit": 0}
+      ],
+      "others_max_total": 5,
+      "note": "Literature on a single chr1 flavonoid signal spanning about 27 Mb prompted the run's conditional analysis (deviation 5), which showed one locus; the run then labelled Zm00001d028515 LOW (independence gate) but kept the rule's order and stated a post hoc preference for Zm00001d028842 and Zm00001d028854",
+      "target_literature": "verified p2 identity of Zm00001d028842 and p1 display name of Zm00001d028854; P1 controls kernel flavonoid hot spots (Wen et al., 2014; Jin et al., 2017); p1 + p2 deletion abolishes silk maysin",
+      "trait_identity_hypothesis": "flavonoid, most likely a C-glycosyl flavone or 3-deoxyflavonoid, stated as a testable hypothesis (sections 1 and 5.3)"
+    }
+  },
+  "single_agent_comparison": {
+    "runs": ["formal01", "formal02", "formal03", "formal04", "formal05"],
+    "prompt_difference": "the single-agent Stage 2 prompt left literature optional ('if useful, WebSearch and WebFetch'); the two-agent prompt asked for data evidence and literature evidence for every candidate",
+    "top1": {"formal01": "Zm00001d028842", "formal02": "Zm00001d028842", "formal03": "Zm00001d028515", "formal04": "Zm00001d028515", "formal05": "Zm00001d028515"},
+    "trait_identity_hypothesis": "none stated"
+  }
+}

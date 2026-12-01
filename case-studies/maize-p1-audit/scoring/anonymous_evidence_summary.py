@@ -1,0 +1,110 @@
+"""Evidence behind the anonymous-task rankings: knowledge agent + skill agent vs single agent (post hoc).
+
+    python anonymous_evidence_summary.py   ->  anonymous_evidence_summary.md (+ printed table)
+
+Inputs: two_agent_anonymous_evidence.json (scores and rules transcribed from each run's final report),
+two_agent_runs.tsv (knowledge-agent web calls) and the single-agent transcripts (web calls counted here).
+For each two-agent run the top-ranked gene is recomputed with the run's literature points removed, using
+the run's own score and tie-break keys. Genes outside the transcribed list are bounded by
+`others_max_total`; a literature value of null is unknown, so that gene's data score is only bounded.
+"""
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+P1 = HERE.parent
+sys.stdout.reconfigure(encoding="utf-8")
+
+ev = json.loads((HERE / "two_agent_anonymous_evidence.json").read_text(encoding="utf-8"))
+TARGET = set(ev["target_pair"])
+
+
+def key(g, use_lit, tie_keys):
+    lit = g["lit"] or 0
+    score = g["total"] if use_lit else g["total"] - lit
+    k = [-score]
+    for t in tie_keys:
+        if t == "data":
+            k.append(-(g["total"] - lit))
+        else:
+            v = g.get(t)
+            k.append(math.inf if v is None else v)
+    return k
+
+
+def leader(run, use_lit):
+    genes = sorted(run["genes"], key=lambda g: key(g, use_lit, run["tie_keys"]))
+    top = genes[0]
+    top_score = top["total"] - (0 if use_lit else (top["lit"] or 0))
+    # can an unlisted gene, or a listed gene with unknown literature points, still reach the top?
+    rivals = [g["total"] for g in genes[1:] if g["lit"] is None] + [run["others_max_total"]]
+    certain = top["lit"] is not None and top_score > max(rivals)
+    return top["gene"], certain
+
+
+def short(g):
+    names = {"Zm00001d028842": "028842 (P2)", "Zm00001d028854": "028854 (p1 copy)"}
+    return names.get(g, g.replace("Zm00001d", ""))
+
+
+rows = []
+two = {r["label"]: r for r in csv.DictReader(open(HERE / "two_agent_runs.tsv", encoding="utf-8"), delimiter="\t")
+       if r["arm"] == "two_agent_anonymous" and r["valid"] == "True"}
+for name, run in ev["runs"].items():
+    with_lit, _ = leader(run, True)
+    without_lit, certain = leader(run, False)
+    reported = sorted(run["genes"], key=lambda g: key(g, True, run["tie_keys"]))
+    t_rank = next(i for i, g in enumerate(reported, 1) if g["gene"] in TARGET)
+    member = reported[t_rank - 1]["gene"]
+    rows.append({
+        "run": name, "web": two[name]["web_calls_knowledge_agent"],
+        "rank1": short(with_lit), "target": f"{t_rank} ({short(member)})",
+        "rank1_no_lit": short(without_lit) + ("" if certain else " (bounded)"),
+        "target_first_no_lit": without_lit in TARGET,
+        "hypothesis": run["trait_identity_hypothesis"] or "none stated",
+        "rank1_check": two[name]["top10"].split()[0] == with_lit,
+    })
+
+
+def web_calls(run_dir):
+    ids = set()
+    for f in sorted((run_dir / "transcripts").glob("*.stream.jsonl")):
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                o = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if o.get("type") != "assistant":
+                continue
+            for c in o.get("message", {}).get("content", []) or []:
+                if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") in ("WebSearch", "WebFetch"):
+                    ids.add(c.get("id"))
+    return len(ids)
+
+
+single = {r: web_calls(P1 / "blinded_pilot" / "blinded_anonymous" / r) for r in ev["single_agent_comparison"]["runs"]}
+sa_top1 = ev["single_agent_comparison"]["top1"]
+
+out = ["| Run | Web calls | Rank 1 | Target rank (member) | Rank 1 without literature | Hypothesis on trait_A |",
+       "|---|---|---|---|---|---|"]
+for r in rows:
+    out.append(f"| {r['run']} | {r['web']} | {r['rank1']} | {r['target']} | {r['rank1_no_lit']} | {r['hypothesis']} |")
+n_sa_target = sum(1 for g in sa_top1.values() if g in TARGET)
+out.append(f"| single agent, 5 runs | {min(single.values())}–{max(single.values())} | target in {n_sa_target}, "
+           f"028515 in {5 - n_sa_target} | 1, 1, 2, 4, 2 (always 028842) | — | none stated |")
+summary = [
+    f"Target first with literature: {sum(1 for r in rows if r['target'].startswith('1 '))}/5; "
+    f"without literature: {sum(r['target_first_no_lit'] for r in rows)}/5; single agent: {n_sa_target}/5.",
+    "Reported rank 1 reproduced from the transcribed scores: " + ", ".join(
+        f"{r['run']} {'yes' if r['rank1_check'] else 'NO'}" for r in rows),
+    "Single-agent web calls per run: " + ", ".join(f"{k} {v}" for k, v in single.items()),
+]
+text = "\n".join(out + [""] + summary) + "\n"
+(HERE / "anonymous_evidence_summary.md").write_text(
+    "# Evidence behind the anonymous-task rankings (post hoc, descriptive)\n\n"
+    "Generated by `anonymous_evidence_summary.py` from `two_agent_anonymous_evidence.json`.\n\n" + text,
+    encoding="utf-8")
+print(text)

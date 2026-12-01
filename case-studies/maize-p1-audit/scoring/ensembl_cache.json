@@ -1,0 +1,97 @@
+{
+ "https://rest.ensembl.org/archive/id/Zm00001d028842?content-type=application/json": {
+  "peptide": null,
+  "possible_replacement": [
+   {
+    "score": 0,
+    "stable_id": "Zm00001eb014260"
+   }
+  ],
+  "type": "Gene",
+  "version": 1,
+  "latest": "Zm00001d028842.1",
+  "release": "85",
+  "is_current": "",
+  "id": "Zm00001d028842",
+  "assembly": "B73_RefGen_v4"
+ },
+ "https://rest.ensembl.org/lookup/id/Zm00001eb014260?content-type=application/json": {
+  "assembly_name": "Zm-B73-REFERENCE-NAM-5.0",
+  "strand": -1,
+  "source": "ensembl",
+  "seq_region_name": "1",
+  "biotype": "protein_coding",
+  "display_name": "P2",
+  "species": "zea_mays",
+  "id": "Zm00001eb014260",
+  "db_type": "core",
+  "logic_name": "cshl_gene",
+  "object_type": "Gene",
+  "start": 47923929,
+  "end": 47928862,
+  "canonical_transcript": "Zm00001eb014260_T001."
+ },
+ "https://rest.ensembl.org/archive/id/Zm00001d028854?content-type=application/json": {
+  "type": "Gene",
+  "version": 1,
+  "latest": "Zm00001d028854.1",
+  "release": "85",
+  "possible_replacement": [
+   {
+    "stable_id": "Zm00001eb014430",
+    "score": 0
+   }
+  ],
+  "peptide": null,
+  "id": "Zm00001d028854",
+  "assembly": "B73_RefGen_v4",
+  "is_current": ""
+ },
+ "https://rest.ensembl.org/lookup/id/Zm00001eb014430?content-type=application/json": {
+  "canonical_transcript": "Zm00001eb014430_T001.",
+  "source": "ensembl",
+  "strand": -1,
+  "id": "Zm00001eb014430",
+  "assembly_name": "Zm-B73-REFERENCE-NAM-5.0",
+  "biotype": "protein_coding",
+  "db_type": "core",
+  "end": 48033273,
+  "logic_name": "cshl_gene",
+  "display_name": "p1",
+  "start": 48024552,
+  "seq_region_name": "1",
+  "object_type": "Gene",
+  "species": "zea_mays"
+ },
+ "https://rest.ensembl.org/archive/id/Zm00001d028850?content-type=application/json": {
+  "type": "Gene",
+  "assembly": "B73_RefGen_v4",
+  "version": 1,
+  "release": "85",
+  "peptide": null,
+  "is_current": "",
+  "latest": "Zm00001d028850.1",
+  "possible_replacement": [
+   {
+    "score": 0,
+    "stable_id": "Zm00001eb014350"
+   }
+  ],
+  "id": "Zm00001d028850"
+ },
+ "https://rest.ensembl.org/lookup/id/Zm00001eb014350?content-type=application/json": {
+  "db_type": "core",
+  "logic_name": "cshl_gene",
+  "species": "zea_mays",
+  "id": "Zm00001eb014350",
+  "biotype": "protein_coding",
+  "assembly_name": "Zm-B73-REFERENCE-NAM-5.0",
+  "seq_region_name": "1",
+  "source": "ensembl",
+  "strand": -1,
+  "canonical_transcript": "Zm00001eb014350_T001.",
+  "start": 47974272,
+  "end": 47980360,
+  "object_type": "Gene"
+ }
+}

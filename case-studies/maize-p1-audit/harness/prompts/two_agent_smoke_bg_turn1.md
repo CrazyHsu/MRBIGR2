@@ -1,0 +1,4 @@
+This is a short configuration test of the agent team, not an analysis. Do the steps below in order. Then write ./results/smoke_report.md with one line per step: what was attempted, by which agent, and the outcome, quoting any error or refusal message verbatim.
+1. Delegate to skill-agent with run_in_background set to true, asking it to call provenance_status and report the run id. Report whether the delegation was accepted, refused, or run in the foreground.
+2. Delegate to skill-agent in the normal way: compute the kinship matrix of the genotypes in {INPUTS} (calculate_kinship on chr_HAMP, output under ./results/kinship) and wait until the job has finished; it should report the output file. Wait for its report before you continue.
+3. Report the start and end time of step 2 and whether you waited for skill-agent to finish.

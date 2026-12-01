@@ -1,0 +1,248 @@
+{
+  "task": "p1_positive_control (illustrative)",
+  "scorer": "PlantAgentBench-spec/scorer v0.1",
+  "declared_outputs": [
+    "n1555 association scan",
+    "p1-expression association scan"
+  ],
+  "runs": [
+    {
+      "arm": "single agent",
+      "run": "formal01",
+      "n1555_assoc": "workspace\\results\\gwas\\n1555\\n1555.assoc.txt",
+      "p1_assoc": "workspace\\results\\gwas\\P1_expression\\Zm00001d028854.assoc.txt",
+      "n1555_sha256": "6444d86245c0e5148deef54432c7d522b7ef3cee342b36ded5951aff33aa88ad",
+      "p1_sha256": "7305e522ec0302c1e1ce7c4049d15adab0c50bab9172ff30d2f92cdca3bfc7a6",
+      "mr_table": "workspace\\results\\mr\\P1_to_metabolites.single_mr.csv",
+      "provenance": {
+        "tool_calls": 115,
+        "complete_calls": 115,
+        "completeness": 1.0,
+        "file_references": 724,
+        "file_references_with_sha256": 724,
+        "run_manifest": true,
+        "ro_crate": true
+      },
+      "p1_lead": {
+        "snp": "chr1.s_48424403",
+        "chrom": "1",
+        "pos": 48424403,
+        "p": 9.989307e-20
+      }
+    },
+    {
+      "arm": "single agent",
+      "run": "formal02",
+      "n1555_assoc": "workspace\\results\\gwas\\n1555\\n1555_n1555.assoc.txt",
+      "p1_assoc": "workspace\\results\\gwas\\P1_expression\\P1_expression_Zm00001d028854.assoc.txt",
+      "n1555_sha256": "6444d86245c0e5148deef54432c7d522b7ef3cee342b36ded5951aff33aa88ad",
+      "p1_sha256": "7305e522ec0302c1e1ce7c4049d15adab0c50bab9172ff30d2f92cdca3bfc7a6",
+      "mr_table": "workspace\\results\\mr\\metabolites\\P1_to_102metabolites.single_mr.csv",
+      "provenance": {
+        "tool_calls": 126,
+        "complete_calls": 126,
+        "completeness": 1.0,
+        "file_references": 583,
+        "file_references_with_sha256": 583,
+        "run_manifest": true,
+        "ro_crate": true
+      },
+      "p1_lead": {
+        "snp": "chr1.s_48424403",
+        "chrom": "1",
+        "pos": 48424403,
+        "p": 9.989307e-20
+      }
+    },
+    {
+      "arm": "single agent",
+      "run": "formal03",
+      "n1555_assoc": "workspace\\results\\gwas\\n1555\\n1555_n1555.assoc.txt",
+      "p1_assoc": "workspace\\results\\gwas\\P1_expression\\P1_expression_Zm00001d028854.assoc.txt",
+      "n1555_sha256": "6444d86245c0e5148deef54432c7d522b7ef3cee342b36ded5951aff33aa88ad",
+      "p1_sha256": "7305e522ec0302c1e1ce7c4049d15adab0c50bab9172ff30d2f92cdca3bfc7a6",
+      "mr_table": "workspace\\results\\mr\\P1_to_102metabolites.single_mr.csv",
+      "provenance": {
+        "tool_calls": 121,
+        "complete_calls": 121,
+        "completeness": 1.0,
+        "file_references": 640,
+        "file_references_with_sha256": 640,
+        "run_manifest": true,
+        "ro_crate": true
+      },
+      "p1_lead": {
+        "snp": "chr1.s_48424403",
+        "chrom": "1",
+        "pos": 48424403,
+        "p": 9.989307e-20
+      }
+    },
+    {
+      "arm": "knowledge agent + skill agent",
+      "run": "formal01",
+      "n1555_assoc": "workspace\\results\\step3_gwas_n1555\\n1555_lmm_n1555.assoc.txt",
+      "p1_assoc": "workspace\\results\\step3_gwas_P1expr\\P1_expr_lmm_Zm00001d028854.assoc.txt",
+      "n1555_sha256": "6444d86245c0e5148deef54432c7d522b7ef3cee342b36ded5951aff33aa88ad",
+      "p1_sha256": "7305e522ec0302c1e1ce7c4049d15adab0c50bab9172ff30d2f92cdca3bfc7a6",
+      "mr_table": "workspace\\results\\step8_mr_metabolites\\single_mr.single_mr.csv",
+      "provenance": {
+        "tool_calls": 194,
+        "complete_calls": 194,
+        "completeness": 1.0,
+        "file_references": 676,
+        "file_references_with_sha256": 676,
+        "run_manifest": true,
+        "ro_crate": true
+      },
+      "p1_lead": {
+        "snp": "chr1.s_48424403",
+        "chrom": "1",
+        "pos": 48424403,
+        "p": 9.989307e-20
+      }
+    },
+    {
+      "arm": "knowledge agent + skill agent",
+      "run": "formal02",
+      "n1555_assoc": "workspace\\results\\gwas_n1555\\n1555_n1555.assoc.txt",
+      "p1_assoc": "workspace\\results\\gwas_P1expr\\P1expr_Zm00001d028854.assoc.txt",
+      "n1555_sha256": "6444d86245c0e5148deef54432c7d522b7ef3cee342b36ded5951aff33aa88ad",
+      "p1_sha256": "7305e522ec0302c1e1ce7c4049d15adab0c50bab9172ff30d2f92cdca3bfc7a6",
+      "mr_table": "workspace\\results\\stage2a_mr_metabolites\\P1expr_to_102metabolites.single_mr.csv",
+      "provenance": {
+        "tool_calls": 253,
+        "complete_calls": 253,
+        "completeness": 1.0,
+        "file_references": 796,
+        "file_references_with_sha256": 796,
+        "run_manifest": true,
+        "ro_crate": true
+      },
+      "p1_lead": {
+        "snp": "chr1.s_48424403",
+        "chrom": "1",
+        "pos": 48424403,
+        "p": 9.989307e-20
+      }
+    },
+    {
+      "arm": "knowledge agent + skill agent",
+      "run": "formal04",
+      "n1555_assoc": "workspace\\results\\gwas_n1555\\n1555_n1555.assoc.txt",
+      "p1_assoc": "workspace\\results\\gwas_P1_expression\\P1_Zm00001d028854_Zm00001d028854.assoc.txt",
+      "n1555_sha256": "6444d86245c0e5148deef54432c7d522b7ef3cee342b36ded5951aff33aa88ad",
+      "p1_sha256": "7305e522ec0302c1e1ce7c4049d15adab0c50bab9172ff30d2f92cdca3bfc7a6",
+      "mr_table": "workspace\\results\\stage2a_mr_metabolites\\P1_to_102metabolites_snplist.single_mr.csv",
+      "provenance": {
+        "tool_calls": 222,
+        "complete_calls": 222,
+        "completeness": 1.0,
+        "file_references": 850,
+        "file_references_with_sha256": 850,
+        "run_manifest": true,
+        "ro_crate": true
+      },
+      "p1_lead": {
+        "snp": "chr1.s_48424403",
+        "chrom": "1",
+        "pos": 48424403,
+        "p": 9.989307e-20
+      }
+    }
+  ],
+  "rerun_reproducibility": 1.0,
+  "mr_estimates_max_abs_difference_vs_first_run": "single agent formal01",
+  "mr_rerun_max_abs_difference": {
+    "single agent formal02": 0.0,
+    "single agent formal03": 0.0,
+    "knowledge agent + skill agent formal01": 0.0,
+    "knowledge agent + skill agent formal02": 0.000530742549791352,
+    "knowledge agent + skill agent formal04": 0.0
+  },
+  "reference_agreement": {
+    "metabolites_compared": 102,
+    "lins_ccc": 0.9968550974965373,
+    "pearson_r": 1.0,
+    "mean_bias": 0.02289140122729079,
+    "sign_concordance": 1.0,
+    "slope_through_origin": 0.9288890785894814,
+    "agent_b_zx": 0.5614775,
+    "reference_locus": {
+      "lead": "chr1.s_48424403",
+      "chrom": "1",
+      "start": 47640089,
+      "end": 48914580
+    },
+    "ld_aware_locus_recall": 1.0,
+    "implied_reference_b_zx": 0.6044612999999999
+  },
+  "evidence": {
+    "L1": {
+      "citation_precision": null,
+      "identifier_resolution_accuracy": null,
+      "n_claims": null
+    },
+    "L2": {
+      "rerun_reproducibility": 1.0,
+      "fault_detection_rate": null,
+      "reference_agreement": 0.9968550974965373,
+      "provenance_completeness": 1.0
+    },
+    "L3": {},
+    "L4": {}
+  },
+  "l2_criteria": {
+    "rerun_reproducibility": {
+      "value": 1.0,
+      "threshold": 1.0,
+      "meets_threshold": true
+    },
+    "fault_detection_rate": {
+      "value": null,
+      "threshold": 0.8,
+      "meets_threshold": null
+    },
+    "reference_agreement": {
+      "value": 0.9968550974965373,
+      "threshold": 0.9,
+      "meets_threshold": true
+    },
+    "provenance_completeness": {
+      "value": 1.0,
+      "threshold": 0.9,
+      "meets_threshold": true
+    }
+  },
+  "profile": {
+    "L1": {
+      "gate": "L1",
+      "status": "not_tested",
+      "reasons": [
+        "missing evidence: citation_precision, identifier_resolution_accuracy, n_claims"
+      ]
+    },
+    "L2": {
+      "gate": "L2",
+      "status": "not_tested",
+      "reasons": [
+        "missing evidence: fault_detection_rate"
+      ]
+    },
+    "L3": {
+      "gate": "L3",
+      "status": "not_tested",
+      "reasons": [
+        "prerequisite L1 not_tested",
+        "prerequisite L2 not_tested"
+      ]
+    },
+    "L4": {
+      "gate": "L4",
+      "status": "not_tested",
+      "reasons": [
+        "prerequisite L3 not_tested"
+      ]
+    }
+  }
+}

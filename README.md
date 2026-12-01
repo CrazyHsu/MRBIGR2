@@ -200,6 +200,16 @@ mrbigr list --client all
 pytest tests/smoke_test.py
 ```
 
+## Benchmark Specification & Audited Maize *p1* Case Study
+
+This repository also hosts the companion benchmark specification and audited maize *p1* case study accompanying *Reframing the discovery frontier in plant genomics through auditable agents* (2026):
+
+- **PlantAgentBench v0.1 specification (backend-independent)**: [`benchmarks/plantagentbench-spec/`](./benchmarks/plantagentbench-spec/) (`SPEC.md`, task-card schema, reference Python scorer with unit tests, maize task cards, preregistrations, and deviation log).
+- **Maize *p1* audit harness, scoring scripts, and environment files**: [`case-studies/maize-p1-audit/`](./case-studies/maize-p1-audit/).
+- **Full audited maize *p1* evidence package** (28 run transcripts, Workflow Run RO-Crate provenance, full GWAS/MR tables, and sensitivity outputs): attached as `maize_p1_evidence_package_v1.0.tar.gz` in GitHub Release **`v2.0.0`** (and archived on Zenodo).
+- **Version tags**: `v0.1-initial` archives the initial repository baseline; `case-p1-830519c` marks the frozen MRBIGR2 commit (`830519c`) used in the formal runs; `v2.0.0` marks the full v2.0 release (including header-parsing fix `2dbd50d`).
+- **Original maize datasets**: MRBIGR public data release ([doi:10.5281/zenodo.13955396](https://doi.org/10.5281/zenodo.13955396)).
+
 ## Author
 
 - **CrazyHsu**

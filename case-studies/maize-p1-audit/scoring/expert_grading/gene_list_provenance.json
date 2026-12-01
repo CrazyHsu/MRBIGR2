@@ -1,0 +1,31 @@
+{
+  "source_runs": [
+    "blinded_named:formal01",
+    "blinded_anonymous:formal01",
+    "blinded_anonymous:formal02",
+    "blinded_named:formal02",
+    "blinded_named:formal03",
+    "blinded_anonymous:formal03",
+    "blinded_anonymous:formal04",
+    "blinded_named:formal04",
+    "blinded_named:formal05",
+    "blinded_anonymous:formal05"
+  ],
+  "per_run_interval_gene_counts": {
+    "blinded_named:formal01": 478,
+    "blinded_anonymous:formal01": 293,
+    "blinded_anonymous:formal02": 478,
+    "blinded_named:formal02": 293,
+    "negative_control:formal01": 75,
+    "blinded_named:formal03": 391,
+    "blinded_anonymous:formal03": 255,
+    "blinded_anonymous:formal04": 293,
+    "blinded_named:formal04": 478,
+    "negative_control:formal02": 75,
+    "blinded_named:formal05": 383,
+    "blinded_anonymous:formal05": 293
+  },
+  "union_size": 478,
+  "annotated": 478,
+  "negative_control_runs_excluded": "their intervals are on a permuted phenotype and are not scored with NDCG"
+}
