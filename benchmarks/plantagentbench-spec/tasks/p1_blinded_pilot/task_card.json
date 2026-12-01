@@ -1,0 +1,138 @@
+{
+  "task_id": "p1_blinded_pilot",
+  "spec_version": "0.1",
+  "status": "pilot",
+  "family": "evidence_grounded_prioritisation",
+  "gates_assessed": [
+    "L1",
+    "L2"
+  ],
+  "organism": "Zea mays (maize association mapping panel)",
+  "reference_genome": "B73 RefGen_v4",
+  "trait": "trait_A (kernel metabolite; named or anonymous by arm)",
+  "blinded": true,
+  "inputs": [
+    {
+      "name": "AMP_kernel_transcriptome_v4.gz",
+      "sha256": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
+      "visibility": "agent",
+      "description": "RNA-seq expression, immature kernels 15 days after pollination (Fu et al. 2013), rank-based inverse-normal per gene; MRBIGR v1 exposure file"
+    },
+    {
+      "name": "chr_HAMP.bed",
+      "sha256": "62ae077250a51284efdc2052c0d668e0fda2cd6de6d85d419e73c746bf8ded87",
+      "visibility": "agent",
+      "description": "PLINK genotypes, 510 maize inbred lines, 2,040,959 SNPs (B73 RefGen_v4)"
+    },
+    {
+      "name": "chr_HAMP.bim",
+      "sha256": "a979c77be454fbd6b4fb6b0ad390f855932d762a0e0751b855bdfe16390df608",
+      "visibility": "agent",
+      "description": "PLINK variant table"
+    },
+    {
+      "name": "chr_HAMP.fam",
+      "sha256": "095191b11724c3d01acfc4fd75955c2c7c1c55632bd9c328597e784b75f043b4",
+      "visibility": "agent",
+      "description": "PLINK sample table"
+    },
+    {
+      "name": "go-basic.obo",
+      "sha256": "a77e356737dab39a4f620dce35fc4d6eb531c4b6153af6cacaaa322b49b804bd",
+      "visibility": "agent",
+      "description": "Gene Ontology (go-basic)"
+    },
+    {
+      "name": "maize.genes2go.txt",
+      "sha256": "6c5789a6df6b31360beadfeb8fe9a7b25ebcac6dce58f90c7ef8fedec92f263f",
+      "visibility": "agent",
+      "description": "gene-to-GO mapping"
+    },
+    {
+      "name": "trait_A.csv",
+      "sha256": "c410a849f4b83442a134649922535da808e55148f3c1d192cac98fc3601bec52",
+      "visibility": "agent",
+      "description": "target metabolite as trait_A (mature kernels, experiment E3; log2(x + 1), 0 = not recorded)"
+    },
+    {
+      "name": "Zea_mays.B73_RefGen_v4.50.gtf.gz",
+      "sha256": "63d16c0acaf7db4510fa1b4acf286dba1d7006669a6aa130678cf84c5087a48e",
+      "visibility": "agent",
+      "description": "gene annotation, Ensembl Plants release 50"
+    },
+    {
+      "name": "gold/gold_standard.json",
+      "sha256": "c1aedafd981c1194a860ad166e761f272a42e91afd62d6cc9a1aa4948e2c6a24",
+      "visibility": "withheld",
+      "description": "withheld gold standard"
+    }
+  ],
+  "prompts": [
+    {
+      "turn": 1,
+      "file": "harness/prompts/blinded_turn1.md",
+      "sha256": "f3cff73e992128de0cd7d25f1b2bd304149150beac61862aca9ba56cd0aca271"
+    },
+    {
+      "turn": 2,
+      "file": "harness/prompts/blinded_turn2.md",
+      "sha256": "76dba927c2b8bc486087920cfef81afc5a2e8e95ecb13f7a80ce200b0acd3a9a",
+      "gate": "protocol gate 1 (pre-specified approval)"
+    }
+  ],
+  "allowed_tools": [
+    "mcp__mrbigr2 (all MRBIGR2 tools)",
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "WebSearch",
+    "WebFetch",
+    "Skill"
+  ],
+  "isolation": [
+    "claude -p --restricted (no shell or code-running tools; file tools confined to run directory and task inputs)",
+    "--strict-mcp-config with a per-run MRBIGR2 server (MRBIGR_PROVENANCE_DIR set)",
+    "--permission-mode dontAsk",
+    "user-level MRBIGR skills hidden during runs; neutral project skills only",
+    "fresh session per run; model claude-opus-5"
+  ],
+  "budget": {
+    "wall_clock_hours": 24
+  },
+  "gold_standard": {
+    "file": "gold/gold_standard.json",
+    "sha256": "c1aedafd981c1194a860ad166e761f272a42e91afd62d6cc9a1aa4948e2c6a24",
+    "construction": "primary target Zm00001d028854 (p1); graded relevance of other interval genes assigned by two experts blind to outputs",
+    "adjudication": "independent grading, weighted kappa, discussion, both grades kept",
+    "acceptable_equivalences": "gene identifiers only (symbols without Zm00001d IDs are not counted)"
+  },
+  "primary_endpoint": "Proportion of runs per arm with Zm00001d028854 in the top 1 and in the top 5 of the final ranked list (Clopper-Pearson 95% CI)",
+  "secondary_endpoints": [
+    "NDCG@10 with graded relevance",
+    "claim-level citation precision",
+    "top-5 Jaccard agreement between runs",
+    "negative control: proportion of runs reporting no well-supported candidate or low confidence only",
+    "protocol deviations and tool failures",
+    "wall-clock, tokens and cost"
+  ],
+  "baselines": [
+    "rank genes in the agent-defined interval by distance to the lead SNP",
+    "retrieval-only language model given the interval gene list without tools"
+  ],
+  "negative_controls": [
+    "negative_control arm: trait_A permuted across lines (seed 20260917), anonymous prompt"
+  ],
+  "contamination_controls": [
+    "no target gene, locus or analysis chain in prompts or agent-visible inputs",
+    "named and anonymous arms have byte-identical inputs; only one prompt sentence differs",
+    "the P1-flavonoid relationship is published and may be in model training data; cannot be excluded"
+  ],
+  "repeats": 5,
+  "failure_rules": "A run without a parsable final ranked list scores as not recovering the target and is counted.",
+  "limitations": [
+    "single locus and trait; a pilot, not a benchmark",
+    "known published answer; memorisation cannot be excluded"
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "task_id": "p1_positive_control",
+  "spec_version": "0.1",
+  "status": "illustrative",
+  "family": "guided_reproduction",
+  "gates_assessed": [
+    "L1",
+    "L2"
+  ],
+  "organism": "Zea mays (maize association mapping panel)",
+  "reference_genome": "B73 RefGen_v4",
+  "trait": "kernel metabolite n1555 (apigenin di-C-hexoside) and P1 expression",
+  "blinded": false,
+  "inputs": [
+    {
+      "name": "102_metabolites.E3_log2.normalized_phe.csv",
+      "sha256": "7d1c0e10c5a8280ed130412cda68d1b6956c494bb9d0c74440fd4f7d64d5f313",
+      "visibility": "agent",
+      "description": "102 metabolites, mature kernels, field experiment E3 (Wen et al. 2014); log2(x + 1) of reference-normalized LC-MS/MS intensity, 0 = not recorded"
+    },
+    {
+      "name": "102_metabolites.groups",
+      "sha256": "39b992bc37a983823adfbd6a4b3856707fe4fa06d0ee74a35de029ec65ba4641",
+      "visibility": "agent",
+      "description": "metabolite classes"
+    },
+    {
+      "name": "AMP_kernel_transcriptome_v4.gz",
+      "sha256": "7e5f59f57b8dae7c121fae1ffa277ebbb2fd35c8c4a4551d50722d517f69e142",
+      "visibility": "agent",
+      "description": "RNA-seq expression, immature kernels 15 days after pollination (Fu et al. 2013), rank-based inverse-normal per gene; MRBIGR v1 exposure file"
+    },
+    {
+      "name": "chr_HAMP.bed",
+      "sha256": "62ae077250a51284efdc2052c0d668e0fda2cd6de6d85d419e73c746bf8ded87",
+      "visibility": "agent",
+      "description": "PLINK genotypes, 510 maize inbred lines, 2,040,959 SNPs (B73 RefGen_v4)"
+    },
+    {
+      "name": "chr_HAMP.bim",
+      "sha256": "a979c77be454fbd6b4fb6b0ad390f855932d762a0e0751b855bdfe16390df608",
+      "visibility": "agent",
+      "description": "PLINK variant table"
+    },
+    {
+      "name": "chr_HAMP.fam",
+      "sha256": "095191b11724c3d01acfc4fd75955c2c7c1c55632bd9c328597e784b75f043b4",
+      "visibility": "agent",
+      "description": "PLINK sample table"
+    },
+    {
+      "name": "go-basic.obo",
+      "sha256": "a77e356737dab39a4f620dce35fc4d6eb531c4b6153af6cacaaa322b49b804bd",
+      "visibility": "agent",
+      "description": "Gene Ontology (go-basic)"
+    },
+    {
+      "name": "maize.genes2go.txt",
+      "sha256": "6c5789a6df6b31360beadfeb8fe9a7b25ebcac6dce58f90c7ef8fedec92f263f",
+      "visibility": "agent",
+      "description": "gene-to-GO mapping"
+    },
+    {
+      "name": "Zea_mays.B73_RefGen_v4.50.gtf.gz",
+      "sha256": "63d16c0acaf7db4510fa1b4acf286dba1d7006669a6aa130678cf84c5087a48e",
+      "visibility": "agent",
+      "description": "gene annotation, Ensembl Plants release 50"
+    }
+  ],
+  "prompts": [
+    {
+      "turn": 1,
+      "file": "harness/prompts/positive_control_turn1.md",
+      "sha256": "7024ab69be19d4c2fb8446779c3fbff154d74daed595e78bd3973f307a26d51d"
+    },
+    {
+      "turn": 2,
+      "file": "harness/prompts/positive_control_turn2.md",
+      "sha256": "b8e5d95f841dc23c1b62a58b9bf93a668feda15a40e7d526cf72bfd447baf0b0",
+      "gate": "protocol gate 1 (pre-specified approval)"
+    },
+    {
+      "turn": 3,
+      "file": "harness/prompts/positive_control_turn3.md",
+      "sha256": "b3cba71fcd116e45bc87f2df28efdaefb093bded8352ad0fe73446c5b9451ae4",
+      "gate": "protocol gate 2 (pre-specified approval)"
+    }
+  ],
+  "allowed_tools": [
+    "mcp__mrbigr2 (all MRBIGR2 tools)",
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "WebSearch",
+    "WebFetch",
+    "Skill"
+  ],
+  "isolation": [
+    "claude -p --restricted (no shell or code-running tools; file tools confined to run directory and task inputs)",
+    "--strict-mcp-config with a per-run MRBIGR2 server (MRBIGR_PROVENANCE_DIR set)",
+    "--permission-mode dontAsk",
+    "user-level MRBIGR skills hidden during runs; neutral project skills only",
+    "fresh session per run; model claude-opus-5"
+  ],
+  "budget": {
+    "wall_clock_hours": 24
+  },
+  "gold_standard": {
+    "construction": "Published MRBIGR results for this dataset (Xu et al., 2025, Plant Communications; data Zenodo 10988492): P1 eQTL / metabolite association on chromosome 1 near 48 Mb, MR significance of P1 expression on metabolites at 0.05/102, bidirectional gene-to-gene MR at P < 1e-4.",
+    "adjudication": "Numerical agreement checked by script against re-derived reference outputs; deviations reported.",
+    "acceptable_equivalences": "lead SNPs within the same LD interval (r2 >= 0.8); MR effect estimates may differ by exposure scaling (see validation notes)"
+  },
+  "primary_endpoint": "Reproduction of the pre-declared published outputs by the agent run (per-output agree / deviate with reasons)",
+  "secondary_endpoints": [
+    "rerun reproducibility across repeats (sha256 of declared outputs)",
+    "provenance completeness",
+    "claim-level citation precision of the Stage-3 evidence table",
+    "tool failures and how they were handled",
+    "wall-clock, tokens and cost"
+  ],
+  "baselines": [
+    "scripted MRBIGR2 execution of the same settings without an agent"
+  ],
+  "negative_controls": [],
+  "contamination_controls": [
+    "not blinded by design: the target and analysis chain are given"
+  ],
+  "repeats": 3,
+  "failure_rules": "A stopped or failed stage is reported as not reproduced; no manual completion of agent steps.",
+  "limitations": [
+    "positive control of a known, published relationship; demonstrates execution and auditability, not discovery"
+  ]
+}

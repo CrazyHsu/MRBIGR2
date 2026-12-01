@@ -1,0 +1,124 @@
+{
+  "frozen_at": "2026-10-03T16:54:34+00:00",
+  "tag": "prereg-p1-two-agent-v1",
+  "addendum": "ADDENDUM_two_agent.md",
+  "model": "claude-opus-5",
+  "claude_code_version": "2.1.285 (Claude Code)",
+  "claude_bin": "/home/xufeng/.local/share/claude_rev20260916/claude-2.1.285",
+  "claude_bin_sha256": "33dad1ec615a2e08cc78b494f05c110e49916de2c79d78ec8799ebf46b233d29",
+  "claude_code_note": "pinned copy of 2.1.285; the pre-registered single-agent series ran 2.1.257, which the installer had removed by 2026-10-04",
+  "claude_code_autoupdate": "disabled for every run (DISABLE_AUTOUPDATER=1 in run_turn.sh)",
+  "mrbigr2": {
+    "commit": "830519c3ed84516a08f725ca4b5b4cedda22e81f",
+    "branch": "revision/mp-2026",
+    "dirty": false
+  },
+  "harness_sha256": {
+    "new_run.py": "524ef5f210d095b1bac6503c86a21c7aac641b29fb6e32fa9b7c1b34284fd504",
+    "run_arm.sh": "58954b32ad88f874cd5e459c88ad975e0662e46ce594d5b75f783eb67143d6a2",
+    "drive_run.sh": "45b88fdc96626e4adab8a156c57165db3e56590282529217802a75aa35168a99",
+    "run_turn.sh": "9ed62f486a17c7319545dc9b8ecdf3dce805f276694f954462aae4b2a5aa92cb",
+    "limit_status.py": "420bd7c6b4505ebc82fea3923edbc48026cc94529852cb9c7cf36d84af4dca79",
+    "finish_run.sh": "b08d8863a498fa36593cbe325a62358633fa2eac13ee32d7425daa03aec04108",
+    "resume_run.sh": "49ab9fdc37992cdf119c8b80ccecee33e8f852c677103a3d4c16cb00bfd88031",
+    "run_queue.sh": "5cdcd2cf4a3785e3fd1d25cfe8793e7e89b2c882113afc8a1f4198b528b79710",
+    "queue_window.py": "7d7052f9feacc8d97fb37af0f74dcb154030517ab4dcf908b59cb6733101197f",
+    "skills_guard.sh": "2fef97b5a447eba6b4aecc35c7d0123caae71c48f8952355607dfb99d762542f"
+  },
+  "agents_json_sha256": "74f6b08ca7abfac3f8f88e8136c81b3d14170b15afefd50cfd649a66322fea5e",
+  "roles_paragraph_sha256": "d6c7120b4379d8e59b4702bf02a5ea6c110eecdca6fced73c32a9c38fdc2999c",
+  "prompt_templates_sha256": {
+    "blinded_turn1.md": "f3cff73e992128de0cd7d25f1b2bd304149150beac61862aca9ba56cd0aca271",
+    "blinded_turn2.md": "76dba927c2b8bc486087920cfef81afc5a2e8e95ecb13f7a80ce200b0acd3a9a",
+    "continue_after_limit.md": "289c586333df1f4ac0244b96275aca50870bf877a1ce691fdc819dc50ff1fb85",
+    "positive_control_turn1.md": "7024ab69be19d4c2fb8446779c3fbff154d74daed595e78bd3973f307a26d51d",
+    "positive_control_turn2.md": "b8e5d95f841dc23c1b62a58b9bf93a668feda15a40e7d526cf72bfd447baf0b0",
+    "positive_control_turn3.md": "b3cba71fcd116e45bc87f2df28efdaefb093bded8352ad0fe73446c5b9451ae4",
+    "two_agent_blinded_turn2.md": "7576c9d756f33b9302002be5bed32814a6eda7f67e125d01c2186aa84e350cb7",
+    "two_agent_positive_turn3.md": "fd53939c38e0431106fd6282d1ad511763b51d45d7bc30ab76cdd8a3902d3816",
+    "two_agent_roles.md": "d6c7120b4379d8e59b4702bf02a5ea6c110eecdca6fced73c32a9c38fdc2999c",
+    "two_agent_smoke_turn1.md": "3f0e4d88ac7103288bc9670e94cd3f1b53f8ef1019652fbe7ec795102ac4afa3"
+  },
+  "plugin_skills_sha256": {
+    "gwas_pipeline.md": "c6d44e6093b25c2652f305ff20937ac99ec916114bc6349bc10ca3afd8b9d414",
+    "qtl_to_target.md": "c36dced8509ca9542fc3fc4fef07fa614ba2d01f2345824135be1fdf5adc44c7",
+    "causal_network.md": "4c023071434b421b3fd0670fee78797d29db2ced2ef6c7d702b15a6740497f98",
+    "functional_enrichment.md": "aa3f12c3c7e72f77f9f3c85ec22788109ee92b5ab65b85ad0f1dd038970c2624"
+  },
+  "tools": {
+    "builtin_tools": "Read,Glob,Grep,Write,Edit,WebSearch,WebFetch,Skill,Agent",
+    "allowed_tools": [
+      "mcp__mrbigr2",
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit",
+      "WebSearch",
+      "WebFetch",
+      "Skill",
+      "Task(knowledge-agent)",
+      "Task(skill-agent)",
+      "Agent(knowledge-agent)",
+      "Agent(skill-agent)"
+    ],
+    "disallowed_tools": [
+      "Task(general-purpose)",
+      "Task(Explore)",
+      "Task(Plan)",
+      "Task(claude)",
+      "Task(statusline-setup)",
+      "Agent(general-purpose)",
+      "Agent(Explore)",
+      "Agent(Plan)",
+      "Agent(claude)",
+      "Agent(statusline-setup)"
+    ],
+    "session_agent": "orchestrator",
+    "forward_subagent_text": true
+  },
+  "arm_inputs": {
+    "two_agent_positive": {
+      "inputs_arm": "positive_control",
+      "input_manifest_sha256": "e8eac0dd882eac9bdadcdeec4a888c567bacbc4b79afaae47008370b22d6af5a",
+      "arm_meta_sha256": "ed7aff303bed68cdf261289bce168b59b0f07988aeb8742615f302b88d4fbf64",
+      "turn_templates": [
+        "positive_control_turn1.md",
+        "positive_control_turn2.md",
+        "two_agent_positive_turn3.md"
+      ]
+    },
+    "two_agent_anonymous": {
+      "inputs_arm": "blinded_anonymous",
+      "input_manifest_sha256": "8223649b23c16dea69014c48ca54028c61a6cb1579baa55dd579a7edfad7f33e",
+      "arm_meta_sha256": "723756e270c32946b3e77f2243c49e4c1212337657dc893259a8e8ee4da61e88",
+      "turn_templates": [
+        "blinded_turn1.md",
+        "two_agent_blinded_turn2.md"
+      ]
+    }
+  },
+  "gold_standard_sha256": "c1aedafd981c1194a860ad166e761f272a42e91afd62d6cc9a1aa4948e2c6a24",
+  "settings": {
+    "wait_max_seconds": 900,
+    "mcp_tool_timeout_ms": 1200000,
+    "night_window": "runs start 00:00-08:00 and only if their expected duration ends by 10:00 (two_agent_positive 4.5 h, two_agent_anonymous 3 h); usage-limit waits until 10:00; Asia/Shanghai; extra windows only as recorded in DEVIATIONS.md",
+    "max_usage_limit_continuations_per_turn": 6,
+    "turn_timeout": "20 h per turn"
+  },
+  "smoke_runs_not_counted": {
+    "smoke01": "stopped_at_turn_1",
+    "smoke02": "completed",
+    "smoke03": "completed"
+  },
+  "formal_runs_in_order": [
+    "two_agent_anonymous:formal01",
+    "two_agent_positive:formal01",
+    "two_agent_anonymous:formal02",
+    "two_agent_anonymous:formal03",
+    "two_agent_positive:formal02",
+    "two_agent_anonymous:formal04",
+    "two_agent_positive:formal03",
+    "two_agent_anonymous:formal05"
+  ]
+}

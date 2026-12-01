@@ -1,0 +1,24 @@
+{
+  "task_id": "p1_blinded_pilot",
+  "withheld_from_agents": true,
+  "primary_target": {
+    "gene_ids": ["Zm00001d028842", "Zm00001d028854"],
+    "symbol": "p1/p2 tandem R2R3-MYB pair at the pericarp color1 locus",
+    "reference_genome": "B73 RefGen_v4 (Ensembl Plants release 50 annotation)",
+    "hit_rule": "any member counts as a hit and the member hit is reported (scorer: metrics.target_hit_at_k)",
+    "basis": "The p1 locus is a tandem array of near-identical R2R3-MYB models, and current annotations disagree over which model carries the classical p1 name. Zm00001d028842 lies 214 bp from the association lead SNP chr1.s_48424403, carries the flavonoid biosynthetic process annotation, is named p1 by Chatham and Juvik 2021 (G3, doi:10.1093/g3journal/jkaa062, Table 1) and P2 by Gramene. Zm00001d028854, 165 kb away, is the model analysed as P1 in the published MRBIGR study (Xu et al., 2025, Plant Communications); it has no occurrence in the Europe PMC full-text index. Ensembl's B73 v5 annotation names four models of this array p1, one P and one P2. These are the only two transcription-factor models among the 19 genes in 48.2-48.7 Mb. Decided by the authors on 2026-09-18; evidence in _admin/data_checks/p1_p2_gene_identity/NOTES.md.",
+    "decision_alternatives_rejected": [
+      "Zm00001d028854 alone (matches the published analysis but scores a run that identifies the locus and the gene family as a miss)",
+      "Zm00001d028842 alone (conflicts with the published analysis)"
+    ]
+  },
+  "graded_relevance": {
+    "scale": "0 none, 1 weak, 2 moderate, 3 validated causal",
+    "status": "to be assigned by two experts blind to agent outputs, for every gene in the union of the intervals defined by the runs, before outputs are unblinded; the two target models are graded together as one tandem pair",
+    "grades": {"Zm00001d028842": 3, "Zm00001d028854": 3}
+  },
+  "trait_identity": {
+    "trait_A": "metabolite n1555, apigenin di-C-hexoside (E3 log2 normalized kernel abundance)",
+    "negative_control_trait_A": "n1555 values permuted across lines (numpy default_rng seed 20260917); no true association expected"
+  }
+}
